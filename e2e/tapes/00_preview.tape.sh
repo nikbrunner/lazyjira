@@ -44,13 +44,16 @@ Sleep 600ms
 @wait 800
 @close
 
-# Mark a range of issues
+# Mark a range of issues and copy them with yt
 Type "v"
 Sleep 200ms
 @down 2
 Type "v"
 Sleep 800ms
-@close
+Type "y"
+Sleep 1500ms
+Type "t"
+Sleep 1000ms
 
 # Issue details: description, then comments
 Type "gg"
