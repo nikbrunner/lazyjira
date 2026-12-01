@@ -99,10 +99,11 @@ gh release view v<version>
 The release must list the archives for darwin, linux, and windows, and `checksums.txt`. Its notes must match the version's
 `CHANGELOG.md` section.
 
-Install the release through each channel and check the version:
+Install the release through each channel and check the version. The mise check names the version, since mise's
+`minimum_release_age` can keep a fresh release out of `@latest`:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/nikbrunner/lazyjira/main/install.sh | INSTALL_DIR="$(mktemp -d)" sh
-mise exec github:nikbrunner/lazyjira@latest -- lazyjira --version
+mise exec github:nikbrunner/lazyjira@<version> -- lazyjira --version
 GOBIN="$(mktemp -d)" go install github.com/nikbrunner/lazyjira/cmd/lazyjira@v<version>
 ```
