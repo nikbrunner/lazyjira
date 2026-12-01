@@ -37,15 +37,6 @@ func TestInputModal_HideHidesModal(t *testing.T) {
 	testkit.AssertEqual(t, "hidden after Hide", m.IsVisible(), false)
 }
 
-func TestInputModal_HasHints(t *testing.T) {
-	t.Parallel()
-	m := NewInputModal()
-	m.Show(testTitle, "")
-	testkit.AssertEqual(t, "no hints initially", m.HasHints(), false)
-	m.SetHints([]string{testBranchName1, testBranchName2})
-	testkit.AssertEqual(t, "has hints after SetHints", m.HasHints(), true)
-}
-
 func TestInputModal_SetSize(t *testing.T) {
 	t.Parallel()
 	m := NewInputModal()
@@ -193,106 +184,6 @@ func TestInputModal_RenderInvisibleReturnsBackground(t *testing.T) {
 	bg := "background"
 	out := m.Render(bg, 80, 24)
 	testkit.AssertEqual(t, "bg passthrough", out, bg)
-}
-
-func TestInputModal_HintViewEmptyWhenNoHints(t *testing.T) {
-	t.Parallel()
-	m := NewInputModal()
-	m.SetSize(80, 24)
-	m.Show(testTitle, "")
-	testkit.AssertEqual(t, "empty hint view", m.HintView(), "")
-}
-
-func TestInputModal_HintViewShowsHints(t *testing.T) {
-	t.Parallel()
-	m := NewInputModal()
-	m.SetSize(80, 24)
-	m.Show(testTitle, "")
-	m.SetHints([]string{testBranchName1, testBranchName2})
-	hint := m.HintView()
-	plain := stripANSI(hint)
-	if !strings.Contains(plain, testBranchName1) {
-		t.Errorf("expected hint item in hint view, got %q", plain)
-	}
-}
-
-func TestInputModal_TabTogglesFocusWhenHintsPresent(t *testing.T) {
-	t.Parallel()
-	m := NewInputModal()
-	m.SetSize(80, 24)
-	m.Show(testTitle, "")
-	m.SetHints([]string{testBranchName1})
-	testkit.AssertEqual(t, "initially focus input", m.focusInput, true)
-	m, _ = m.Update(keytest.Press("tab"))
-	testkit.AssertEqual(t, "focus moved to hints", m.focusInput, false)
-	m, _ = m.Update(keytest.Press("tab"))
-	testkit.AssertEqual(t, "focus moved back to input", m.focusInput, true)
-}
-
-func TestInputModal_HintKeyNavigationJK(t *testing.T) {
-	t.Parallel()
-	m := NewInputModal()
-	m.SetSize(80, 24)
-	m.Show(testTitle, "")
-	m.SetHints([]string{testBranchName1, testBranchName2})
-	m, _ = m.Update(keytest.Press("tab"))
-	m, _ = m.Update(keytest.Press("down"))
-	testkit.AssertEqual(t, "hint cursor moved down", m.hintCursor, 1)
-	m, _ = m.Update(keytest.Press("up"))
-	testkit.AssertEqual(t, "hint cursor moved up", m.hintCursor, 0)
-}
-
-func TestInputModal_HintEnterSelectsHint(t *testing.T) {
-	t.Parallel()
-	m := NewInputModal()
-	m.SetSize(80, 24)
-	m.Show(testTitle, "")
-	m.SetHints([]string{testBranchName1, testBranchName2})
-	m, _ = m.Update(keytest.Press("tab"))
-	m, cmd := m.Update(keytest.Press("enter"))
-	testkit.AssertEqual(t, "hidden after hint enter", m.IsVisible(), false)
-	if cmd == nil {
-		t.Fatal("expected command from hint Enter")
-	}
-	confirmed, ok := cmd().(InputConfirmedMsg)
-	if !ok {
-		t.Fatalf("expected InputConfirmedMsg, got %T", cmd())
-	}
-	testkit.AssertEqual(t, "confirmed hint text", confirmed.Text, testBranchName1)
-}
-
-func TestInputModal_HintEscCancels(t *testing.T) {
-	t.Parallel()
-	m := NewInputModal()
-	m.SetSize(80, 24)
-	m.Show(testTitle, "")
-	m.SetHints([]string{testBranchName1})
-	m, _ = m.Update(keytest.Press("tab"))
-	m, cmd := m.Update(keytest.Press("esc"))
-	testkit.AssertEqual(t, "hidden after hint esc", m.IsVisible(), false)
-	if cmd == nil {
-		t.Fatal("expected cancel command")
-	}
-	if _, ok := cmd().(InputCancelledMsg); !ok {
-		t.Error("expected InputCancelledMsg")
-	}
-}
-
-func TestInputModal_HintQCancels(t *testing.T) {
-	t.Parallel()
-	m := NewInputModal()
-	m.SetSize(80, 24)
-	m.Show(testTitle, "")
-	m.SetHints([]string{testBranchName1})
-	m, _ = m.Update(keytest.Press("tab"))
-	m, cmd := m.Update(keytest.Press("q"))
-	testkit.AssertEqual(t, "hidden after q", m.IsVisible(), false)
-	if cmd == nil {
-		t.Fatal("expected cancel command from q")
-	}
-	if _, ok := cmd().(InputCancelledMsg); !ok {
-		t.Error("expected InputCancelledMsg from q")
-	}
 }
 
 func TestInputModal_UpdateInvisibleIsNoop(t *testing.T) {

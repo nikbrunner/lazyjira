@@ -7,7 +7,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nikbrunner/lazyjira/pkg/git"
 	"github.com/nikbrunner/lazyjira/pkg/jira"
 	"github.com/nikbrunner/lazyjira/pkg/tui/components"
 	"github.com/nikbrunner/lazyjira/pkg/tui/views"
@@ -132,7 +131,7 @@ func (a *App) handleDiffCancelled() (tea.Model, tea.Cmd) {
 	return a, nil
 }
 
-// handleInputConfirmed processes text input results (summary, field, branch).
+// handleInputConfirmed processes text input results (summary, field).
 func (a *App) handleInputConfirmed(msg components.InputConfirmedMsg) (tea.Model, tea.Cmd) {
 	ctx := a.editContext
 	a.editContext = editCtx{}
@@ -152,17 +151,6 @@ func (a *App) handleInputConfirmed(msg components.InputConfirmedMsg) (tea.Model,
 		if msg.Text != "" {
 			a.optimisticFieldUpdate(ctx.issueKey, ctx.fieldID, msg.Text)
 			return a, updateIssueField(a.client, ctx.issueKey, ctx.fieldID, msg.Text)
-		}
-	case editBranch:
-		if msg.Text != "" {
-			switch git.ResolveBranchAction(a.gitRepoPath, msg.Text) {
-			case git.ActionCheckout:
-				return a, gitCheckoutBranch(a.gitRepoPath, msg.Text)
-			case git.ActionCheckoutTracking:
-				return a, gitCheckoutTracking(a.gitRepoPath, msg.Text)
-			default:
-				return a, gitCreateBranch(a.gitRepoPath, msg.Text)
-			}
 		}
 	}
 	return a, nil

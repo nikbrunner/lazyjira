@@ -62,7 +62,6 @@ const (
 	editSummary
 	editField
 	editFieldText
-	editBranch
 	editCreateField
 	editCreateDesc
 )
@@ -208,7 +207,6 @@ type App struct {
 	diffView        components.DiffView
 	inputModal      components.InputModal
 	confirmModal    components.ConfirmModal
-	worktreeModal   components.WorktreeModal
 	createForm      components.CreateForm
 	projectPicker   components.ProjectPicker
 	issueLookup     components.IssueLookup
@@ -424,7 +422,6 @@ func NewAppWithAuth(cfg *config.Config, client jira.ClientInterface, authMethod 
 		diffView:           diffView,
 		inputModal:         inputModal,
 		confirmModal:       confirmModal,
-		worktreeModal:      components.NewWorktreeModal(),
 		createForm:         createForm,
 		side:               sideLeft,
 		leftFocus:          focusIssues,
@@ -474,7 +471,6 @@ func NewAppWithAuth(cfg *config.Config, client jira.ClientInterface, authMethod 
 		&app.createForm,
 		&app.jqlModal,
 		&app.inputModal,
-		&app.worktreeModal,
 		&app.diffView,
 		&app.modal,
 	}
@@ -739,11 +735,6 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a.handleInputConfirmed(msg)
 	case components.InputCancelledMsg:
 		return a.handleInputCancelled()
-	case components.WorktreeConfirmedMsg:
-		a.helpBar.SetStatusMsg("Creating worktree: " + msg.Path)
-		return a, gitCreateWorktree(a.gitRepoPath, msg.Name, msg.Path)
-	case components.WorktreeCancelledMsg:
-		return a, nil
 	case components.ConfirmAcceptedMsg:
 		return a.handleConfirmAccepted()
 	case components.ConfirmCancelledMsg:
@@ -771,19 +762,6 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case views.ExpandBlockMsg:
 		return a.handleExpandBlock(msg)
 
-	case gitWorktreeCreatedMsg:
-		a.gitRepoPath = msg.path
-		model, cmd := a.handleGitBranchSwitch(msg.branch)
-		a.helpBar.SetStatusMsg("Created worktree: " + msg.path)
-		return model, cmd
-	case gitBranchCreatedMsg:
-		return a.handleGitBranchSwitch(msg.name)
-	case gitCheckoutDoneMsg:
-		return a.handleGitBranchSwitch(msg.name)
-	case gitErrorMsg:
-		a.helpBar.SetStatusMsg("")
-		a.statusPanel.SetError(msg.err.Error())
-		return a, nil
 	case errorMsg:
 		a.createForm.Resume()
 		errText := msg.err.Error()
@@ -1439,15 +1417,6 @@ func helpScrollOffset(offset, cursorLine, height, total int) int {
 	offset = min(offset, max(cursorLine-2, 0))
 	offset = max(offset, cursorLine+2-height)
 	return max(min(offset, total-height), 0)
-}
-
-func (a *App) handleGitBranchSwitch(name string) (tea.Model, tea.Cmd) {
-	a.gitBranch = name
-	a.helpBar.SetStatusMsg(name)
-	if a.cfg.Git.CloseOnCheckout {
-		return a, tea.Quit
-	}
-	return a, nil
 }
 
 func (a *App) fetchActiveTab() tea.Cmd {

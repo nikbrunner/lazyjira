@@ -332,29 +332,6 @@ func TestMakeFieldSelectCallback_BuildsUpdateCmd(t *testing.T) {
 	}
 }
 
-func TestHandleGitBranchSwitch_UpdatesBranch(t *testing.T) {
-	t.Parallel()
-	app := newAppWithFake(t, &jiratest.FakeClient{T: t})
-	app.keymap = DefaultKeymap()
-
-	_, _ = app.handleGitBranchSwitch("feature/new-branch")
-
-	testkit.AssertEqual(t, "gitBranch", app.gitBranch, "feature/new-branch")
-}
-
-func TestHandleGitBranchSwitch_QuitsWhenConfigured(t *testing.T) {
-	t.Parallel()
-	app := newAppWithFake(t, &jiratest.FakeClient{T: t})
-	app.keymap = DefaultKeymap()
-	app.cfg.Git.CloseOnCheckout = true
-
-	_, cmd := app.handleGitBranchSwitch("feature/new-branch")
-
-	if cmd == nil {
-		t.Error("expected tea.Quit cmd when CloseOnCheckout is true")
-	}
-}
-
 func TestFetchCustomFieldOptionsForEdit_NoIssueTypeErrors(t *testing.T) {
 	t.Parallel()
 	app := newAppWithFake(t, &jiratest.FakeClient{T: t})

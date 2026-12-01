@@ -2,8 +2,6 @@ package tui
 
 import (
 	"context"
-	"os/exec"
-	"path/filepath"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -112,17 +110,6 @@ func TestHandleKeyMsg_Dispatch(t *testing.T) {
 			name:        "edit without issue is noop",
 			key:         runeKey('e'),
 			wantHandled: true,
-		},
-		{
-			name:        "create branch without repo reports error",
-			key:         runeKey('B'),
-			wantHandled: true,
-			assert: func(t *testing.T, app *App, cmd tea.Cmd) {
-				t.Helper()
-				if app.statusPanel.ErrorMessage() == "" {
-					t.Error("missing repo should surface an error")
-				}
-			},
 		},
 		{
 			name:        "show parent without parent is noop",
@@ -945,79 +932,4 @@ func TestHandleActionEdit_ConversionFailures(t *testing.T) {
 			t.Errorf("editContext kind = %v, want editCommentMod", app.editContext.kind)
 		}
 	})
-}
-
-func gitTestRepo(t *testing.T, branches ...string) string {
-	t.Helper()
-	dir := t.TempDir()
-	commands := make([][]string, 0, 5+len(branches))
-	commands = append(commands,
-		[]string{"init", "-q", "-b", "main"},
-		[]string{"config", "user.email", "test@example.com"},
-		[]string{"config", "user.name", "test"},
-		[]string{"config", "commit.gpgsign", "false"},
-		[]string{"commit", "--allow-empty", "-q", "-m", "init"},
-	)
-	for _, branch := range branches {
-		commands = append(commands, []string{"branch", branch})
-	}
-	for _, args := range commands {
-		cmd := exec.CommandContext(t.Context(), "git", append([]string{"-C", dir}, args...)...)
-		if output, err := cmd.CombinedOutput(); err != nil {
-			t.Skipf("git %v failed: %v (%s)", args, err, output)
-		}
-	}
-	if _, err := exec.CommandContext(t.Context(), "git", "-C", dir, "rev-parse", "--git-dir").CombinedOutput(); err != nil {
-		t.Skip("git unavailable in test environment")
-	}
-	return filepath.Clean(dir)
-}
-
-func TestHandleActionCreateBranch_FullTemplate(t *testing.T) {
-	t.Parallel()
-	app := focusApp(t)
-	app.side = sideLeft
-	app.leftFocus = focusIssues
-	app.gitRepoPath = gitTestRepo(t, testKey+"-existing")
-	app.cfg.Git = config.GitConfig{
-		AsciiOnly: true,
-		BranchFormat: []config.BranchFormatRule{
-			{When: config.BranchFormatCondition{Type: "Story"}, Template: "feat/{{.Key}}-{{.Summary}}"},
-		},
-	}
-	issue := &jira.Issue{
-		Key:       testKey,
-		Summary:   "Add lögin",
-		IssueType: &jira.IssueType{Name: "Story"},
-		Parent:    &jira.Issue{Key: mainKey},
-	}
-	app.issuesList.SetIssues([]jira.Issue{*issue})
-	app.previewKey = testKey
-	app.issueCache[testKey] = issue
-
-	_, _ = app.handleActionCreateBranch()
-
-	if !app.inputModal.IsVisible() {
-		t.Fatal("input modal should be visible")
-	}
-	if app.editContext.kind != editBranch {
-		t.Errorf("editContext kind = %v, want editBranch", app.editContext.kind)
-	}
-	if !app.inputModal.HasHints() {
-		t.Error("existing branch with the issue key should populate hints")
-	}
-}
-
-func TestHandleActionCreateBranch_NoIssueIsNoop(t *testing.T) {
-	t.Parallel()
-	app := focusApp(t)
-	app.side = sideLeft
-	app.leftFocus = focusIssues
-	app.gitRepoPath = t.TempDir()
-
-	_, cmd := app.handleActionCreateBranch()
-
-	if cmd != nil || app.inputModal.IsVisible() {
-		t.Error("expected noop without an issue")
-	}
 }

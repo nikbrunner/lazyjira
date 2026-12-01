@@ -2,21 +2,16 @@ package tui
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/nikbrunner/lazyjira/pkg/tui/keyname/keytest"
-
 	"github.com/nikbrunner/lazyjira/pkg/config"
-	"github.com/nikbrunner/lazyjira/pkg/git"
 	"github.com/nikbrunner/lazyjira/pkg/jira"
-	"github.com/nikbrunner/lazyjira/pkg/tui/components"
 )
 
 //nolint:paralleltest // Replaces the process-wide clipboard command runner.
-func TestBranchCopyAndCreateUseSameName(t *testing.T) {
+func TestCopyBranchName_UsesBranchFormat(t *testing.T) {
 	original := runExternalCommand
 	t.Cleanup(func() { runExternalCommand = original })
 	var copied string
@@ -47,7 +42,6 @@ func TestBranchCopyAndCreateUseSameName(t *testing.T) {
 			app := focusApp(t)
 			app.side = sideLeft
 			app.leftFocus = focusIssues
-			app.gitRepoPath = gitTestRepo(t)
 			app.cfg.Git.BranchFormat = tt.rules
 			app.issuesList.SetIssues([]jira.Issue{{Key: "OTHER-1", Summary: "List selection"}})
 			app.previewKey = "WEBSDK-218"
@@ -64,28 +58,17 @@ func TestBranchCopyAndCreateUseSameName(t *testing.T) {
 			if copied != tt.want {
 				t.Errorf("clipboard = %q, want %q", copied, tt.want)
 			}
-			_, _ = app.handleKeyMsg(runeKey('B'))
-			_, cmd := app.inputModal.Update(keytest.Press("enter"))
-			if cmd == nil {
-				t.Fatal("expected branch creation input")
-			}
-			name := cmd().(components.InputConfirmedMsg).Text
-			if name != copied {
-				t.Errorf("creation name = %q, clipboard = %q", name, copied)
-			}
 		})
 	}
 }
 
 //nolint:paralleltest // Replaces the process-wide clipboard command runner.
-func TestCopyWorktreeNameConfigAndContext(t *testing.T) {
+func TestCopyBranchName_ConfiguredKeyAndContext(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("LAZYJIRA_CONFIG_DIR", dir)
-	if err := os.WriteFile(filepath.Join(dir, "config.yml"), []byte(`git:
-  worktreeFormat: "{{.Summary}}/{{.Key}}"
-keybinding:
+	if err := os.WriteFile(filepath.Join(dir, "config.yml"), []byte(`keybinding:
   issues:
-    copyWorktreeName: "v"
+    copyBranchName: "w"
 `), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +81,7 @@ keybinding:
 	var copied string
 	runExternalCommand = func(input string, _ bool, _ string, _ ...string) { copied = input }
 
-	for _, context := range []string{"issues", "info", "detail", "projects", "status", "no issue", "bad template"} {
+	for _, context := range []string{"issues", "info", "detail", "projects", "no issue"} {
 		t.Run(context, func(t *testing.T) {
 			app := focusApp(t)
 			cfgCopy := *cfg
@@ -109,7 +92,7 @@ keybinding:
 			app.issuesList.SetIssues([]jira.Issue{{Key: "WEBSDK-218", Summary: "List title"}})
 			app.previewKey = "WEBSDK-9"
 			app.issueCache[app.previewKey] = &jira.Issue{Key: app.previewKey, Summary: "Preview title"}
-			want := "preview-title/websdk-9"
+			want := "websdk-9-preview-title"
 			switch context {
 			case "info":
 				app.leftFocus = focusInfo
@@ -118,83 +101,17 @@ keybinding:
 			case "projects":
 				app.leftFocus = focusProjects
 				want = ""
-			case "status":
-				app.leftFocus = focusProjects
-				want = ""
 			case "no issue":
 				app.previewKey = ""
 				app.issuesList.SetIssues(nil)
 				want = ""
-			case "bad template":
-				app.cfg.Git.WorktreeFormat = "{{.Unknown}}"
-				want = ""
 			}
-			copied = ""
-
-			_, _ = app.handleKeyMsg(runeKey('v'))
-
-			if copied != want {
-				t.Errorf("clipboard = %q, want %q", copied, want)
-			}
-			if context == "bad template" && app.statusPanel.ErrorMessage() == "" {
-				t.Error("invalid template must surface an error")
-			}
-		})
-	}
-}
-
-//nolint:paralleltest // Replaces the process-wide clipboard command runner.
-func TestCopyWorktreeNameKey(t *testing.T) {
-	original := runExternalCommand
-	t.Cleanup(func() { runExternalCommand = original })
-	var copied string
-	runExternalCommand = func(input string, _ bool, _ string, _ ...string) {
-		copied = input
-	}
-
-	for _, location := range []string{"main", "nested", "worktree", "outside git"} {
-		t.Run(location, func(t *testing.T) {
-			repo := filepath.Join(t.TempDir(), "web-ui")
-			if err := os.Rename(gitTestRepo(t), repo); err != nil {
-				t.Fatal(err)
-			}
-			dir := repo
-			want := "web-ui-websdk-218-web-ui-audit-skills-with-skill-c"
-			switch location {
-			case "nested":
-				dir = filepath.Join(repo, "src")
-				if err := os.Mkdir(dir, 0o755); err != nil {
-					t.Fatal(err)
-				}
-			case "worktree":
-				dir = filepath.Join(filepath.Dir(repo), "websdk-218-sibling")
-				cmd := exec.CommandContext(t.Context(), "git", "-C", repo, "worktree", "add", "--detach", dir)
-				if out, err := cmd.CombinedOutput(); err != nil {
-					t.Fatalf("add worktree: %v: %s", err, out)
-				}
-			case "outside git":
-				dir = ""
-				want = "websdk-218-web-ui-audit-skills-with-skill-creator"
-			}
-			app := focusApp(t)
-			app.gitRepoPath = dir
-			app.issuesList.SetIssues([]jira.Issue{{Key: "WEBSDK-218", Summary: "Web UI audit skills with skill creator"}})
 			copied = ""
 
 			_, _ = app.handleKeyMsg(runeKey('w'))
 
 			if copied != want {
 				t.Errorf("clipboard = %q, want %q", copied, want)
-			}
-			if app.inputModal.IsVisible() {
-				t.Error("copy must not open branch creation")
-			}
-			if !strings.Contains(app.helpBar.View(), "Copied worktree name") {
-				t.Error("expected copy confirmation")
-			}
-			branch, err := git.CurrentBranch(repo)
-			if err != nil || branch != "main" {
-				t.Errorf("copy changed current branch: %q, %v", branch, err)
 			}
 		})
 	}

@@ -1,7 +1,6 @@
 package components
 
 import (
-	"fmt"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -17,17 +16,14 @@ type InputConfirmedMsg struct{ Text string }
 // InputCancelledMsg is sent when the user presses Esc
 type InputCancelledMsg struct{}
 
-// InputModal is a single-line text input popup with an optional hints list below the input
+// InputModal is a single-line text input popup
 type InputModal struct {
-	title      string
-	text       []rune
-	cursor     int
-	visible    bool
-	focusInput bool
-	hints      []string
-	hintCursor int
-	width      int
-	height     int
+	title   string
+	text    []rune
+	cursor  int
+	visible bool
+	width   int
+	height  int
 }
 
 func NewInputModal() InputModal {
@@ -40,20 +36,10 @@ func (m *InputModal) Show(title, prefill string) {
 	m.text = []rune(prefill)
 	m.cursor = len(m.text)
 	m.visible = true
-	m.focusInput = true
-	m.hints = nil
-	m.hintCursor = 0
-}
-
-// SetHints sets the optional hint items shown below the input
-func (m *InputModal) SetHints(hints []string) {
-	m.hints = hints
-	m.hintCursor = 0
 }
 
 func (m *InputModal) Hide()           { m.visible = false }
 func (m *InputModal) IsVisible() bool { return m.visible }
-func (m *InputModal) HasHints() bool  { return len(m.hints) > 0 }
 func (m *InputModal) SetSize(w, h int) {
 	m.width = w
 	m.height = h
@@ -65,55 +51,9 @@ func (m *InputModal) Update(msg tea.Msg) (InputModal, tea.Cmd) {
 	}
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
-		if keyname.Of(keyname.WithoutAlt(msg)) == keyTab && len(m.hints) > 0 {
-			m.focusInput = !m.focusInput
-			return *m, nil
-		}
-		if !m.focusInput {
-			return m.handleHintKeys(msg)
-		}
 		return m.handleTextInput(msg)
 	case tea.PasteMsg:
-		if m.focusInput {
-			m.insert([]rune(msg.Content))
-		}
-	}
-	return *m, nil
-}
-
-func (m *InputModal) handleHintKeys(msg tea.KeyPressMsg) (InputModal, tea.Cmd) {
-	switch keyname.Of(keyname.WithoutAlt(msg)) {
-	case keyEnter:
-		if m.hintCursor >= 0 && m.hintCursor < len(m.hints) {
-			m.visible = false
-			text := m.hints[m.hintCursor]
-			return *m, func() tea.Msg { return InputConfirmedMsg{Text: text} }
-		}
-	case keyEsc:
-		m.visible = false
-		return *m, func() tea.Msg { return InputCancelledMsg{} }
-	case keyDown, KeyCtrlJ:
-		if m.hintCursor < len(m.hints)-1 {
-			m.hintCursor++
-		}
-	case "up", KeyCtrlK:
-		if m.hintCursor > 0 {
-			m.hintCursor--
-		}
-	default:
-		switch keyname.Of(msg) {
-		case "q":
-			m.visible = false
-			return *m, func() tea.Msg { return InputCancelledMsg{} }
-		case "j":
-			if m.hintCursor < len(m.hints)-1 {
-				m.hintCursor++
-			}
-		case "k":
-			if m.hintCursor > 0 {
-				m.hintCursor--
-			}
-		}
+		m.insert([]rune(msg.Content))
 	}
 	return *m, nil
 }
@@ -248,7 +188,7 @@ func (m *InputModal) View() string {
 
 	body := strings.Join(lines, "\n")
 
-	return RenderPanelFull(m.title, "", body, contentW, len(lines), m.focusInput, nil)
+	return RenderPanelFull(m.title, "", body, contentW, len(lines), true, nil)
 }
 
 // Intercept handles a message if the modal is visible
@@ -265,54 +205,10 @@ func (m *InputModal) Intercept(msg tea.Msg) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// Render draws the input modal centered on bg with an optional hint panel
+// Render draws the input modal centered on bg
 func (m *InputModal) Render(bg string, w, h int) string {
 	if !m.visible {
 		return bg
 	}
-	popup := m.View()
-	return centerOverlayWithHint(bg, popup, m.HintView(), w, h)
-}
-
-// HintView returns a bordered panel with hint items or an empty string if no hints are set
-func (m *InputModal) HintView() string {
-	if !m.visible || len(m.hints) == 0 {
-		return ""
-	}
-
-	contentW := min(max(m.width*6/10, 30), m.width-4)
-	innerW := contentW - 2
-
-	selStyle := lipgloss.NewStyle().Background(theme.ColorHighlight)
-	normalStyle := lipgloss.NewStyle()
-
-	maxHints := min(5, len(m.hints))
-	start := 0
-	if m.hintCursor >= maxHints {
-		start = m.hintCursor - maxHints + 1
-	}
-	end := start + maxHints
-	if end > len(m.hints) {
-		end = len(m.hints)
-		start = max(0, end-maxHints)
-	}
-
-	var lines []string
-	for i := start; i < end; i++ {
-		line := " " + m.hints[i]
-		line = TruncateEnd(line, innerW)
-		if lineW := lipgloss.Width(line); lineW < innerW {
-			line += strings.Repeat(" ", innerW-lineW)
-		}
-		if i == m.hintCursor && !m.focusInput {
-			lines = append(lines, selStyle.Render(line))
-		} else {
-			lines = append(lines, normalStyle.Render(line))
-		}
-	}
-
-	body := strings.Join(lines, "\n")
-	title := "Existing branches"
-	footer := fmt.Sprintf("%d of %d", m.hintCursor+1, len(m.hints))
-	return RenderPanelFull(title, footer, body, contentW, len(lines), !m.focusInput, nil)
+	return centerOverlay(bg, m.View(), w, h)
 }

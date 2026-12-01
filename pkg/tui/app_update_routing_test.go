@@ -599,36 +599,6 @@ func TestUpdate_RoutesJQLAndNavMessages(t *testing.T) {
 			},
 		},
 		{
-			name: "git branch created updates branch",
-			msg:  gitBranchCreatedMsg{name: "feat/x"},
-			assert: func(t *testing.T, app *App) {
-				t.Helper()
-				if app.gitBranch != "feat/x" {
-					t.Errorf("gitBranch = %q", app.gitBranch)
-				}
-			},
-		},
-		{
-			name: "git checkout done updates branch",
-			msg:  gitCheckoutDoneMsg{name: "feat/y"},
-			assert: func(t *testing.T, app *App) {
-				t.Helper()
-				if app.gitBranch != "feat/y" {
-					t.Errorf("gitBranch = %q", app.gitBranch)
-				}
-			},
-		},
-		{
-			name: "git error surfaces in status panel",
-			msg:  gitErrorMsg{err: errors.New("git failed")},
-			assert: func(t *testing.T, app *App) {
-				t.Helper()
-				if app.statusPanel.ErrorMessage() != "git failed" {
-					t.Errorf("status error = %q", app.statusPanel.ErrorMessage())
-				}
-			},
-		},
-		{
 			name: "error message shows modal",
 			msg:  errorMsg{err: errors.New("api down")},
 			assert: func(t *testing.T, app *App) {

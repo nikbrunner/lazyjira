@@ -71,11 +71,10 @@ func TestKeymapFromConfig_ExplicitBindingsDisplaceDefaults(t *testing.T) {
 		key    string
 		want   Action
 	}{
-		{name: "legacy create binding", issues: config.IssueKeys{CreateBranch: "b"}, key: "b", want: ActCreateBranch},
-		{name: "existing worktree key override", issues: config.IssueKeys{Browser: "w"}, key: "w", want: ActBrowser},
-		{name: "swapped branch bindings", issues: config.IssueKeys{CreateBranch: "b", CopyBranchName: "B"}, key: "B", want: ActCopyBranchName},
-		{name: "one default alias displaced", issues: config.IssueKeys{CreateBranch: "ctrl+c"}, key: "ctrl+c", want: ActCreateBranch},
-		{name: "legacy copy URL binding", issues: config.IssueKeys{CopyURL: "y"}, key: "y", want: ActCopyURL},
+		{name: "single key copy branch name", issues: config.IssueKeys{CopyBranchName: "b"}, key: "b", want: ActCopyBranchName},
+		{name: "one default alias displaced", issues: config.IssueKeys{CopyBranchName: "ctrl+c"}, key: "ctrl+c", want: ActCopyBranchName},
+		{name: "single key copy URL", issues: config.IssueKeys{CopyURL: "Y"}, key: "Y", want: ActCopyURL},
+		{name: "default sequence displaced", issues: config.IssueKeys{CopyURL: "yt"}, key: "yt", want: ActCopyURL},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

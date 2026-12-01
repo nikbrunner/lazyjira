@@ -32,13 +32,3 @@ func initRepo(t *testing.T) string {
 	gitRun(t, dir, "commit", "-q", "-m", "init")
 	return dir
 }
-
-func addRemoteRef(t *testing.T, dir, ref string) {
-	t.Helper()
-	gitRun(t, dir, "update-ref", "refs/remotes/"+ref, "HEAD")
-}
-
-func createBranch(t *testing.T, dir, name string) {
-	t.Helper()
-	gitRun(t, dir, "branch", name)
-}

@@ -99,9 +99,6 @@ func (a *App) localBindings() []Binding {
 			a.bind(ActBrowser, "open issue in browser, or each marked issue"),
 			a.bind(ActURLPicker, "open URL picker"),
 			a.bind(ActCopyBranchName, "copy branch name"),
-			a.bind(ActCreateBranch, "create branch"),
-			a.bind(ActCopyWorktreeName, "copy worktree name"),
-			a.bind(ActCreateWorktree, "create worktree"),
 			a.bind(ActNew, "create issue"),
 			a.bind(ActCreateSubtask, "create subtask"),
 			a.bind(ActFocusLeft, "clear marks, then filters"),
@@ -124,8 +121,6 @@ func (a *App) localBindings() []Binding {
 			a.bind(ActBrowser, "open issue in browser"),
 			a.bind(ActURLPicker, "open URL picker"),
 			a.bind(ActCopyBranchName, "copy branch name"),
-			a.bind(ActCopyWorktreeName, "copy worktree name"),
-			a.bind(ActCreateWorktree, "create worktree"),
 			a.bind(ActCreateSubtask, "create subtask (Sub tab)"),
 			a.bind(ActFocusRight, "next panel"),
 			a.bind(ActFocusLeft, "previous panel"),
@@ -145,8 +140,6 @@ func (a *App) localBindings() []Binding {
 			a.bind(ActBrowser, "open in browser"),
 			a.bind(ActURLPicker, "open URL picker"),
 			a.bind(ActCopyBranchName, "copy branch name"),
-			a.bind(ActCopyWorktreeName, "copy worktree name"),
-			a.bind(ActCreateWorktree, "create worktree"),
 		}
 		if a.detailView.ActiveTab() == views.TabComments {
 			bindings = append(bindings,
@@ -216,20 +209,11 @@ func (a *App) helpBarItems() []components.HelpItem {
 			{Key: "enter", Description: "confirm"},
 			{Key: "esc", Description: "cancel"},
 		}
-	case a.worktreeModal.IsVisible():
-		return []components.HelpItem{
-			{Key: "enter", Description: "create"},
-			{Key: "esc", Description: "cancel"},
-		}
 	case a.inputModal.IsVisible():
-		items := []components.HelpItem{
+		return []components.HelpItem{
 			{Key: "enter", Description: "confirm"},
 			{Key: "esc", Description: "cancel"},
 		}
-		if a.inputModal.HasHints() {
-			items = append(items, components.HelpItem{Key: "tab", Description: "existing branches"})
-		}
-		return items
 	case a.modal.IsVisible() && a.modal.IsChecklist():
 		return []components.HelpItem{
 			{Key: "space", Description: "toggle"},

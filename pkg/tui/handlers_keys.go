@@ -122,12 +122,8 @@ func (a *App) handleKeyMsg(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return a.handleActionURLPicker()
 	case ActEdit:
 		return a.handleActionEdit()
-	case ActCreateBranch:
-		return a.handleActionCreateBranch()
-	case ActCreateWorktree:
-		return a.handleActionCreateWorktree()
-	case ActCopyBranchName, ActCopyWorktreeName:
-		return a.handleActionCopyName(action)
+	case ActCopyBranchName:
+		return a.handleActionCopyBranchName()
 	case ActShowParent:
 		if cmd, ok := a.showParent(); ok {
 			return a, cmd
@@ -1046,7 +1042,7 @@ func (a *App) handleActionEdit() (tea.Model, tea.Cmd) {
 	return a, nil
 }
 
-func (a *App) handleActionCopyName(action Action) (tea.Model, tea.Cmd) {
+func (a *App) handleActionCopyBranchName() (tea.Model, tea.Cmd) {
 	if a.side == sideLeft && a.leftFocus != focusIssues && a.leftFocus != focusInfo {
 		return a, nil
 	}
@@ -1054,20 +1050,8 @@ func (a *App) handleActionCopyName(action Action) (tea.Model, tea.Cmd) {
 	if cur == nil {
 		return a, nil
 	}
-	var name string
-	kind := "branch"
-	if action == ActCopyWorktreeName {
-		kind = "worktree"
-		var err error
-		name, err = a.worktreeName(cur)
-		if err != nil {
-			a.statusPanel.SetError("copy worktree name: " + err.Error())
-			return a, nil
-		}
-	} else {
-		name = a.branchName(cur)
-	}
-	a.helpBar.SetStatusMsg("Copied " + kind + " name: " + name)
+	name := a.branchName(cur)
+	a.helpBar.SetStatusMsg("Copied branch name: " + name)
 	return a, copyToClipboard(name)
 }
 
@@ -1105,32 +1089,6 @@ func (a *App) branchName(sel *jira.Issue) string {
 		}
 	}
 	return git.GenerateBranchName(data, tmplStr)
-}
-
-// handleActionCreateBranch opens the branch creation input
-func (a *App) handleActionCreateBranch() (tea.Model, tea.Cmd) {
-	if a.side != sideLeft || a.leftFocus != focusIssues {
-		return a, nil
-	}
-	if a.gitRepoPath == "" {
-		a.statusPanel.SetError("not a git repository")
-		return a, nil
-	}
-	sel := a.currentIssue()
-	if sel == nil {
-		return a, nil
-	}
-	a.inputModal.Show("Create branch", a.branchName(sel))
-	a.editContext = editCtx{kind: editBranch}
-	if result, err := git.SearchBranches(a.gitRepoPath, sel.Key); err == nil {
-		hints := make([]string, 0, len(result.Local)+len(result.Remote))
-		hints = append(hints, result.Local...)
-		hints = append(hints, result.Remote...)
-		if len(hints) > 0 {
-			a.inputModal.SetHints(hints)
-		}
-	}
-	return a, nil
 }
 
 // handleActionSearch opens the search bar; body search applies to the Issues

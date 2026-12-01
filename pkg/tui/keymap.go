@@ -49,10 +49,7 @@ const (
 	ActJQLSearch        Action = "jqlSearch"
 	ActIssueLookup      Action = "issueLookup"
 	ActCloseJQLTab      Action = "closeJQLTab"
-	ActCreateBranch     Action = "createBranch"
 	ActCopyBranchName   Action = "copyBranchName"
-	ActCopyWorktreeName Action = "copyWorktreeName"
-	ActCreateWorktree   Action = "createWorktree"
 	ActCreateIssue      Action = "createIssue"
 	ActCreateSubtask    Action = "createSubtask"
 	ActDuplicateIssue   Action = "duplicateIssue"
@@ -117,10 +114,7 @@ func DefaultKeymap() Keymap {
 		ActJQLSearch:        {"s"},
 		ActIssueLookup:      {"#"},
 		ActCloseJQLTab:      {"x"},
-		ActCreateBranch:     {"B"},
 		ActCopyBranchName:   {"b"},
-		ActCopyWorktreeName: {"w"},
-		ActCreateWorktree:   {"W"},
 		ActDuplicateIssue:   {"ctrl+n"},
 		ActCreateSubtask:    {"S"},
 		ActShowParent:       {"backspace"},
@@ -187,10 +181,7 @@ func KeymapFromConfig(kcfg config.KeybindingConfig) Keymap {
 	set(ActCopyMarkdownLink, kcfg.Issues.CopyMarkdownLink)
 	set(ActCopyRows, kcfg.Issues.CopyRows)
 	set(ActCloseJQLTab, kcfg.Issues.CloseJQLTab)
-	set(ActCreateBranch, kcfg.Issues.CreateBranch)
 	set(ActCopyBranchName, kcfg.Issues.CopyBranchName)
-	set(ActCopyWorktreeName, kcfg.Issues.CopyWorktreeName)
-	set(ActCreateWorktree, kcfg.Issues.CreateWorktree)
 	set(ActCreateIssue, kcfg.Issues.CreateIssue)
 	set(ActCreateSubtask, kcfg.Issues.CreateSubtask)
 	set(ActVisualSelect, kcfg.Issues.VisualSelect)

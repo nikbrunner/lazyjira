@@ -91,7 +91,6 @@ type Config struct {
 	Fields           []FieldConfig         `yaml:"fields"`
 	DeprecatedFields []FieldConfig         `yaml:"customFields,omitempty"`
 	Git              GitConfig             `yaml:"git"`
-	Worktree         WorktreeConfig        `yaml:"worktree"`
 	CustomCommands   []CustomCommandConfig `yaml:"customCommands"`
 	Sanitize         SanitizeConfig        `yaml:"sanitize"`
 	Converter        string                `yaml:"converter"`
@@ -114,14 +113,8 @@ func (c CustomCommandConfig) ShouldSuspend() bool {
 }
 
 type GitConfig struct {
-	CloseOnCheckout bool               `yaml:"closeOnCheckout"`
-	AsciiOnly       bool               `yaml:"asciiOnly"`
-	BranchFormat    []BranchFormatRule `yaml:"branchFormat"`
-	WorktreeFormat  string             `yaml:"worktreeFormat"`
-}
-
-type WorktreeConfig struct {
-	DefaultPath string `yaml:"defaultPath"`
+	AsciiOnly    bool               `yaml:"asciiOnly"`
+	BranchFormat []BranchFormatRule `yaml:"branchFormat"`
 }
 
 type BranchFormatRule struct {
@@ -210,10 +203,7 @@ type IssueKeys struct {
 	CopyMarkdownLink string `yaml:"copyMarkdownLink"`
 	CopyRows         string `yaml:"copyRows"`
 	CopyBranchName   string `yaml:"copyBranchName"`
-	CopyWorktreeName string `yaml:"copyWorktreeName"`
 	CloseJQLTab      string `yaml:"closeJQLTab"`
-	CreateBranch     string `yaml:"createBranch"`
-	CreateWorktree   string `yaml:"createWorktree"`
 	CreateIssue      string `yaml:"createIssue"`
 	CreateSubtask    string `yaml:"createSubtask"`
 	VisualSelect     string `yaml:"visualSelect"`
@@ -351,7 +341,6 @@ func DefaultConfig() *Config {
 			},
 		},
 		IssueTabs: DefaultIssueTabs(),
-		Worktree:  WorktreeConfig{DefaultPath: ".."},
 		Cache: CacheConfig{
 			Enabled: true,
 			TTL:     "5m",

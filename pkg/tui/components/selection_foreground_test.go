@@ -6,16 +6,6 @@ import (
 	"testing"
 )
 
-func TestInputModal_SelectedHintUsesTerminalForeground(t *testing.T) {
-	t.Parallel()
-	m := NewInputModal()
-	m.SetSize(80, 24)
-	m.Show(testTitle, "")
-	m.SetHints([]string{testBranchName1})
-	m.focusInput = false
-	assertTerminalForeground(t, m.HintView(), testBranchName1)
-}
-
 func TestCreateForm_SelectedFieldUsesTerminalForeground(t *testing.T) {
 	t.Parallel()
 	form := NewCreateForm()

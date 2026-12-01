@@ -224,41 +224,6 @@ func TestHandleActionURLPicker_NoopWhenNoIssue(t *testing.T) {
 	}
 }
 
-func TestHandleActionCreateBranch_RequiresGitRepo(t *testing.T) {
-	t.Parallel()
-	app := actionApp(t)
-	app.side = sideLeft
-	app.leftFocus = focusIssues
-	app.gitRepoPath = ""
-	issue := &jira.Issue{Key: testKey, Summary: testSummary}
-	app.issuesList.SetIssues([]jira.Issue{*issue})
-	app.previewKey = testKey
-	app.issueCache[testKey] = issue
-
-	_, _ = app.handleActionCreateBranch()
-
-	if app.inputModal.IsVisible() {
-		t.Error("input modal should not show when gitRepoPath is empty")
-	}
-}
-
-func TestHandleActionCreateBranch_WrongFocusIsNoop(t *testing.T) {
-	t.Parallel()
-	app := actionApp(t)
-	app.side = sideLeft
-	app.leftFocus = focusInfo
-	app.gitRepoPath = t.TempDir()
-
-	_, cmd := app.handleActionCreateBranch()
-
-	if cmd != nil {
-		t.Error("expected nil cmd when not focused on issues")
-	}
-	if app.inputModal.IsVisible() {
-		t.Error("input modal should not show when not on issues panel")
-	}
-}
-
 func TestOpenProject_UpdatesProjectKey(t *testing.T) {
 	t.Parallel()
 	app := actionApp(t)

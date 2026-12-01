@@ -12,47 +12,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nikbrunner/lazyjira/pkg/config"
-	"github.com/nikbrunner/lazyjira/pkg/git"
 	"github.com/nikbrunner/lazyjira/pkg/jira"
 	"github.com/nikbrunner/lazyjira/pkg/tui/views"
 )
-
-// Git message types
-type gitBranchCreatedMsg struct{ name string }
-type gitCheckoutDoneMsg struct{ name string }
-type gitErrorMsg struct{ err error }
-
-func gitCreateBranch(repoPath, name string) tea.Cmd {
-	return func() tea.Msg {
-		if err := git.CreateBranch(repoPath, name); err != nil {
-			return gitErrorMsg{err: err}
-		}
-		return gitBranchCreatedMsg{name: name}
-	}
-}
-
-func gitCheckoutBranch(repoPath, name string) tea.Cmd {
-	return func() tea.Msg {
-		if err := git.Checkout(repoPath, name); err != nil {
-			return gitErrorMsg{err: err}
-		}
-		return gitCheckoutDoneMsg{name: name}
-	}
-}
-
-func gitCheckoutTracking(repoPath, remoteBranch string) tea.Cmd {
-	return func() tea.Msg {
-		if err := git.CheckoutTracking(repoPath, remoteBranch); err != nil {
-			return gitErrorMsg{err: err}
-		}
-		// Extract local name from remote branch (strip remote prefix).
-		name := remoteBranch
-		if _, after, ok := strings.Cut(remoteBranch, "/"); ok {
-			name = after
-		}
-		return gitCheckoutDoneMsg{name: name}
-	}
-}
 
 func fetchIssuesByJQL(client jira.ClientInterface, jql string, tab, maxResults int) tea.Cmd {
 	return func() tea.Msg {

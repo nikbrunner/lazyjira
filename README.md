@@ -11,8 +11,8 @@
 </p>
 
 A keyboard-driven terminal UI for Jira, in the spirit of [lazygit](https://github.com/jesseduffield/lazygit). Browse issues
-through your own JQL tabs, read descriptions and comments, change status, priority, and assignee, and turn an issue into a
-Git branch or worktree without opening a browser.
+through your own JQL tabs, read descriptions and comments, change status, priority, and assignee, and copy an issue as a
+branch name, link, or Markdown without opening a browser.
 
 Based on the [original project](https://github.com/textfuel/lazyjira), created by
 [textfuel](https://github.com/textfuel) and its contributors. The original MIT license and copyright notice are
@@ -113,7 +113,7 @@ downloaded in a browser; run `xattr -d com.apple.quarantine lazyjira` once to al
 - `e` edits an issue in the Issue Edit View, `n` creates one, `ctrl+n` duplicates, `S` adds a subtask. The Issue info
   pane edits single fields in place, and comments open in `$EDITOR`.
 - New issues take pasted or dropped images as attachments.
-- `b` and `w` copy a branch or worktree name, `B` and `W` create it.
+- `yb` copies a branch name built from the issue.
 - Jira rich text renders with headings, lists, tables, and highlighted code. `o` opens the browser, `u` picks a link.
 - `#` opens any issue by key, completing the project and the issue number.
 - `>` opens an issue's children in a temporary tab, `backspace` its parent.

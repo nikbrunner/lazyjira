@@ -17,8 +17,6 @@ const (
 	testIssueType    = "Story"
 	testFieldName    = "Priority"
 	testFieldID      = "priority"
-	testBranchName1  = "feat/PROJ-1-add-login"
-	testBranchName2  = "fix/PROJ-2-fix-crash"
 	testQueryText    = "project = PROJ ORDER BY updated DESC"
 	testHistoryItem1 = "project = PROJ ORDER BY created DESC"
 	testHistoryItem2 = "assignee = currentUser()"
