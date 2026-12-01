@@ -3,6 +3,79 @@
 lazyjira continues [textfuel/lazyjira](https://github.com/textfuel/lazyjira) from its `2.19.2` release. Changes up to that
 point are in the [upstream changelog](https://github.com/textfuel/lazyjira/blob/main/CHANGELOG.md).
 
+## [0.16.0](https://github.com/nikbrunner/lazyjira/compare/v0.15.0...v0.16.0) (2026-12-01)
+
+### Highlights
+
+#### Copy with `y` sequences
+
+Every copy key starts with `y`. Press it and a popup lists what the second key copies in the focused pane:
+
+| Keys | Copies                            |
+| ---- | --------------------------------- |
+| `yt` | key and summary                   |
+| `yk` | key                               |
+| `yi` | title and description as Markdown |
+| `yu` | URL                               |
+| `ym` | Markdown link                     |
+| `yr` | the row as shown                  |
+| `yb` | branch name                       |
+
+![The y popup lists the copy keys](https://raw.githubusercontent.com/nikbrunner/lazyjira/v0.16.0/docs/assets/recordings/screenshot.png)
+
+In the Issue tabs pane, `yq` copies the tab's JQL and `yu` its Jira search URL. In the Project selector, `yk` and `yu`
+copy the project key and URL. A key that doesn't complete a sequence cancels it and does nothing else, and `gg` follows
+the same rule.
+
+#### Important fixes
+
+On macOS, lazyjira finds an existing `~/.config/lazyjira` when a launcher skips the login shell, such as a terminal
+popup. The setup wizard stays away once your credentials are saved.
+
+#### Upgrading from 0.15
+
+The copy keys moved under `y`, and `copySummary` is renamed to `copyTitle`:
+
+```diff
+ keybinding:
+   issues:
+-    copySummary: "y"
++    copyTitle: yt
+```
+
+Creating branches and worktrees is up to your own Git tooling. `B`, `W` and `w` are unbound, and `yb` copies the branch
+name. A config that still sets these keys loads and skips them:
+
+```diff
+ keybinding:
+   issues:
+-    createBranch: B
+-    copyWorktreeName: w
+-    createWorktree: W
+ git:
+-  closeOnCheckout: false
+-  worktreeFormat: "{{if .RepoName}}{{.RepoName}}-{{end}}{{.Key}}-{{.Summary}}"
+-worktree:
+-  defaultPath: ".."
+```
+
+### ⚠ BREAKING CHANGES
+
+* **tui:** the copy keys are the sequences yt, yk, yi, yu, ym, yr, yq and yb. y, Y, ctrl+y, alt+y and b are unbound, and keybinding.issues.copySummary is renamed to copyTitle.
+* B, W and w and the config keys worktree.defaultPath, git.worktreeFormat, git.closeOnCheckout, keybinding.issues.createBranch, createWorktree and copyWorktreeName are removed. Configs that still set them load, and lazyjira ignores those keys.
+
+### Features
+
+* **tui:** copy with y sequences and list the next keys ([2a55f3a](https://github.com/nikbrunner/lazyjira/commit/2a55f3ab3f0eec7a8ebab2678b00df7f4cbd0d18))
+
+### Refactors
+
+* remove branch and worktree creation ([ee79972](https://github.com/nikbrunner/lazyjira/commit/ee79972b627dba7c5fb6604d2b67d5620fb88b49))
+
+### Bug Fixes
+
+* **config:** use an existing ~/.config/lazyjira on macOS ([c8f2e72](https://github.com/nikbrunner/lazyjira/commit/c8f2e72a8fd1b78235c7a6672851602cb1822090))
+
 ## [0.15.0](https://github.com/nikbrunner/lazyjira/compare/v0.14.0...v0.15.0) (2026-10-22)
 
 ### Highlights
