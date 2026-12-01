@@ -3,6 +3,28 @@
 lazyjira continues [textfuel/lazyjira](https://github.com/textfuel/lazyjira) from its `2.19.2` release. Changes up to that
 point are in the [upstream changelog](https://github.com/textfuel/lazyjira/blob/main/CHANGELOG.md).
 
+## [0.16.0](https://github.com/nikbrunner/lazyjira/compare/v0.15.0...v0.16.0) (2026-12-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* **tui:** the copy keys are the sequences yt, yk, yi, yu, ym, yr, yq and yb. y, Y, ctrl+y, alt+y and b are unbound, and keybinding.issues.copySummary is renamed to copyTitle.
+* B, W and w and the config keys worktree.defaultPath, git.worktreeFormat, git.closeOnCheckout, keybinding.issues.createBranch, createWorktree and copyWorktreeName are removed. Configs that still set them load, and lazyjira ignores those keys.
+
+### Features
+
+* **tui:** copy with y sequences and list the next keys ([2a55f3a](https://github.com/nikbrunner/lazyjira/commit/2a55f3ab3f0eec7a8ebab2678b00df7f4cbd0d18))
+
+
+### Refactors
+
+* remove branch and worktree creation ([ee79972](https://github.com/nikbrunner/lazyjira/commit/ee79972b627dba7c5fb6604d2b67d5620fb88b49))
+
+
+### Bug Fixes
+
+* **config:** use an existing ~/.config/lazyjira on macOS ([c8f2e72](https://github.com/nikbrunner/lazyjira/commit/c8f2e72a8fd1b78235c7a6672851602cb1822090))
+
 ## [0.15.0](https://github.com/nikbrunner/lazyjira/compare/v0.14.0...v0.15.0) (2026-10-22)
 
 ### Highlights
