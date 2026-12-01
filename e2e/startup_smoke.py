@@ -72,8 +72,7 @@ def launch(config_dir):
             except OSError as exc:
                 if exc.errno != errno.EIO:
                     raise
-                if process.poll() is None:
-                    raise
+                process.wait(timeout=2)
                 break
             ready, _, _ = select.select([master], [], [], 0.2)
             if ready:
