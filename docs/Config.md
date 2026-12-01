@@ -104,10 +104,13 @@ keybinding:
         transition: t
         browser: o
         urlPicker: u
-        copySummary: "y"
-        copyMarkdownLink: ctrl+y
-        copyURL: "Y"
-        copyRows: alt+y
+        copyTitle: yt
+        copyKey: yk
+        copyQuery: yq
+        copyContent: yi
+        copyMarkdownLink: ym
+        copyURL: yu
+        copyRows: yr
         visualSelect: v
         showChildren: ">"
         filterPicker: f
@@ -423,6 +426,8 @@ keybinding:
     copyBranchName: "yb"
 ```
 
+A key such as `yt` is a sequence: press `y`, then `t`. While the first key waits, a popup lists the keys that complete it in the focused pane; a pane with no completions does not wait. A single-key binding such as `copyTitle: "y"` acts at once and takes the whole `y` prefix, so the other copy sequences stop working until they are rebound. `copyKey` and `copyURL` also apply in the Project selector, and `copyQuery` and `copyURL` in the Issue tabs pane.
+
 Only include keys you want to change. Missing keys keep their defaults unless an explicitly configured key displaces them. Rebind a displaced action to another key if needed.
 
 The default direct-focus keys are `0` Project selector, `1` Issue tabs, `2` Issues, `3` Issue info, and `4` Issue details. App status is display-only. Uppercase `H`/`J`/`K`/`L` moves focus between adjacent panes. Tab and Shift-Tab switch issue collections without changing focus. The Issue tabs pane uses `j`/`k` to switch collections and Enter to focus Issues; Enter in the Project selector opens the project picker.
@@ -537,7 +542,7 @@ Any other value causes lazyjira to exit on startup with an error naming the inva
 
 ## Sanitizing copied text (`sanitize`)
 
-`sanitize.remove` lists strings removed from copied text: each cell of issue rows copied by `copyRows`, the summary copied by `copySummary` and `copyMarkdownLink`, and every value passed through the `sanitize` custom command helper. The default removes square brackets, so pasted summaries such as `[web-ui] Release` do not form Markdown links. A configured list replaces the default; `remove: []` keeps copied text unchanged.
+`sanitize.remove` lists strings removed from copied text: each cell of issue rows copied by `copyRows`, the summary copied by `copyTitle`, `copyContent`, and `copyMarkdownLink`, and every value passed through the `sanitize` custom command helper. The default removes square brackets, so pasted summaries such as `[web-ui] Release` do not form Markdown links. A configured list replaces the default; `remove: []` keeps copied text unchanged.
 
 ```yaml
 sanitize:

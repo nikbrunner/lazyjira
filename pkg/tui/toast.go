@@ -30,7 +30,7 @@ func (a *App) handleCopyToastExpired(msg copyToastExpiredMsg) (tea.Model, tea.Cm
 }
 
 func (a *App) renderCopyToast(base string) string {
-	if a.toastText == "" || a.width < 8 || a.height < 5 {
+	if a.toastText == "" || a.pendingKey != "" || a.width < 8 || a.height < 5 {
 		return base
 	}
 

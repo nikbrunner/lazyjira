@@ -546,6 +546,14 @@ func (a *App) interceptSearchBar(msg tea.Msg) (tea.Cmd, bool) {
 	return cmd, true
 }
 
+// dropPendingKey abandons a pending key sequence when a key press goes to the
+// search bar or an overlay.
+func (a *App) dropPendingKey(msg tea.Msg) {
+	if _, ok := msg.(tea.KeyPressMsg); ok {
+		a.pendingKey = ""
+	}
+}
+
 // handleTerminalColors asks for the terminal background whenever the window
 // regains focus and switches the theme when the answer changes it.
 func (a *App) handleTerminalColors(msg tea.Msg) tea.Cmd {
@@ -565,10 +573,12 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		msg = keyname.Fold(key)
 	}
 	if cmd, ok := a.interceptSearchBar(msg); ok {
+		a.dropPendingKey(msg)
 		return a, cmd
 	}
 
 	if cmd, ok := a.overlays.Intercept(msg); ok {
+		a.dropPendingKey(msg)
 		return a, cmd
 	}
 
@@ -583,6 +593,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.FocusMsg, tea.BackgroundColorMsg:
 		return a, a.handleTerminalColors(msg)
 	case tea.MouseMsg:
+		a.pendingKey = ""
 		return a.handleMouse(msg)
 	case tea.PasteMsg:
 		if a.showHelp && a.helpSearching {
@@ -1004,6 +1015,7 @@ func (a *App) render() string {
 	full := lipgloss.JoinVertical(lipgloss.Left, content, bottomBar)
 
 	full = a.renderCopyToast(full)
+	full = a.renderSequenceHint(full)
 	if a.createForm.IsVisible() {
 		a.createForm.SetHeader(a.renderCreateHeader())
 	}

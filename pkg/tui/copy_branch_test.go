@@ -54,7 +54,8 @@ func TestCopyBranchName_UsesBranchFormat(t *testing.T) {
 			}
 			copied = ""
 
-			_, _ = app.handleKeyMsg(runeKey('b'))
+			pressSequence(app, "yb")
+
 			if copied != tt.want {
 				t.Errorf("clipboard = %q, want %q", copied, tt.want)
 			}

@@ -5,4 +5,5 @@ const (
 	testKey2    = "PLAT-2"
 	testProject = "PLAT"
 	testSummary = "summary"
+	escKey      = "esc"
 )

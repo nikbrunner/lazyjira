@@ -17,7 +17,7 @@ func TestDefaultKeymap_MatchesTerminalKeyPresses(t *testing.T) {
 	km := DefaultKeymap()
 	for action, keys := range km {
 		for _, key := range keys {
-			if key == "gg" {
+			if len(key) == 2 && km.IsSequencePrefix(key[:1]) {
 				continue
 			}
 			if got := km.Match(keyname.Of(keytest.Press(key))); got == "" {
@@ -26,7 +26,6 @@ func TestDefaultKeymap_MatchesTerminalKeyPresses(t *testing.T) {
 		}
 	}
 	testkit.AssertEqual(t, "space marks", km.Match(keyname.Of(keytest.Press(" "))), ActSelect)
-	testkit.AssertEqual(t, "alt+y copies rows", km.Match(keyname.Of(keytest.Press("alt+y"))), ActCopyRows)
 }
 
 func TestKeymapFromConfig_AcceptsBothSpaceSpellings(t *testing.T) {

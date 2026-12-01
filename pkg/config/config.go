@@ -199,7 +199,10 @@ type IssueKeys struct {
 	Browser          string `yaml:"browser"`
 	URLPicker        string `yaml:"urlPicker"`
 	CopyURL          string `yaml:"copyURL"`
-	CopySummary      string `yaml:"copySummary"`
+	CopyTitle        string `yaml:"copyTitle"`
+	CopyKey          string `yaml:"copyKey"`
+	CopyQuery        string `yaml:"copyQuery"`
+	CopyContent      string `yaml:"copyContent"`
 	CopyMarkdownLink string `yaml:"copyMarkdownLink"`
 	CopyRows         string `yaml:"copyRows"`
 	CopyBranchName   string `yaml:"copyBranchName"`

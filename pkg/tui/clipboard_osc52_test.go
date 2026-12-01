@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/nikbrunner/lazyjira/pkg/tui/keyname/keytest"
 )
 
 func sendsOSC52(cmd tea.Cmd, text string) bool {
@@ -17,7 +16,7 @@ func TestCopy_SendsOSC52WithExternalCommand(t *testing.T) {
 	calls := stubExternal(t)
 	app := copyApp(t)
 
-	_, cmd := app.handleKeyMsg(keytest.Press("y"))
+	_, cmd := app.handleKeyMsg(sequenceKey("yt"))
 
 	if !sendsOSC52(cmd, "A-205 web Release notes") {
 		t.Fatal("no OSC 52 command with the copied summary")
@@ -34,7 +33,7 @@ func TestCopy_SendsOSC52WithoutExternalCommand(t *testing.T) {
 	runExternalCommand = func(string, bool, string, ...string) {}
 	app := copyApp(t)
 
-	_, cmd := app.handleKeyMsg(keytest.Press("Y"))
+	_, cmd := app.handleKeyMsg(sequenceKey("yu"))
 
 	if !sendsOSC52(cmd, app.issueURL("A-205")) {
 		t.Fatal("no OSC 52 command without an external clipboard tool")

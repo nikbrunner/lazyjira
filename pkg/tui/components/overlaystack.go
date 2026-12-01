@@ -45,6 +45,16 @@ func (s OverlayStack) Render(bg string, w, h int) string {
 	return result
 }
 
+// AnyVisible reports whether any overlay is visible.
+func (s OverlayStack) AnyVisible() bool {
+	for _, o := range s {
+		if o.IsVisible() {
+			return true
+		}
+	}
+	return false
+}
+
 // SetSize propagates terminal size to all overlays.
 func (s OverlayStack) SetSize(w, h int) {
 	for _, o := range s {

@@ -152,8 +152,8 @@ func TestHandleKeyMsg_Dispatch(t *testing.T) {
 			wantHandled: true,
 		},
 		{
-			name:        "copy url without issue is noop",
-			key:         runeKey('y'),
+			name:        "copy title without issue is noop",
+			key:         sequenceKey("yt"),
 			wantHandled: true,
 		},
 		{

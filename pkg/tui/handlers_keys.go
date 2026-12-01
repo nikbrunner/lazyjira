@@ -2,6 +2,8 @@ package tui
 
 import (
 	"fmt"
+	"net/url"
+	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -471,13 +473,31 @@ func (a *App) handleTabAction(action Action) (tea.Model, tea.Cmd, bool) {
 
 func (a *App) handleIssueAction(action Action) (tea.Model, tea.Cmd, bool) {
 	switch action { //nolint:exhaustive
-	case ActCopySummary:
+	case ActCopyTitle:
 		return a, a.copyIssueLines(a.summaryLine, "issue"), true
+
+	case ActCopyKey:
+		if a.focusIs(focusProjects) {
+			return a, a.copyProject(func(key string) string { return key }), true
+		}
+		return a, a.copyIssueLines(func(issue jira.Issue) string { return issue.Key }, "key"), true
+
+	case ActCopyQuery:
+		return a, a.copyTabQuery(func(jql string) string { return jql }), true
+
+	case ActCopyContent:
+		return a, a.copyIssueContent(), true
 
 	case ActCopyMarkdownLink:
 		return a, a.copyIssueLines(a.markdownLink, "Markdown link"), true
 
 	case ActCopyURL:
+		switch {
+		case a.focusIs(focusProjects):
+			return a, a.copyProject(a.issueURL), true
+		case a.focusIs(focusIssueTabs):
+			return a, a.copyTabQuery(a.searchURL), true
+		}
 		return a, a.copyIssueLines(func(issue jira.Issue) string { return a.issueURL(issue.Key) }, "URL"), true
 
 	case ActCopyRows:
@@ -759,8 +779,8 @@ func (a *App) isMarkingKey(key string) bool {
 		return false
 	}
 	switch a.keymap.Match(key) { //nolint:exhaustive
-	case ActSelect, ActVisualSelect, ActCopySummary, ActCopyMarkdownLink, ActCopyURL, ActCopyRows,
-		ActBrowser, ActTransition, ActFocusLeft:
+	case ActSelect, ActVisualSelect, ActCopyTitle, ActCopyKey, ActCopyContent, ActCopyMarkdownLink, ActCopyURL,
+		ActCopyRows, ActBrowser, ActTransition, ActFocusLeft:
 		return true
 	}
 	return false
@@ -785,6 +805,9 @@ func (a *App) markdownLink(issue jira.Issue) string {
 // copyIssueLines copies one formatted line per marked issue and clears the
 // marks, or else copies the current issue.
 func (a *App) copyIssueLines(format func(jira.Issue) string, noun string) tea.Cmd {
+	if !a.onIssuePane() {
+		return nil
+	}
 	if marked := a.markedIssues(); marked != nil {
 		lines := make([]string, len(marked))
 		for i, issue := range marked {
@@ -798,6 +821,93 @@ func (a *App) copyIssueLines(format func(jira.Issue) string, noun string) tea.Cm
 		return a.copyIssueText(format(*cur))
 	}
 	return nil
+}
+
+// focusIs reports whether the given left pane has focus.
+func (a *App) focusIs(pane focusPanel) bool {
+	return a.side == sideLeft && a.leftFocus == pane
+}
+
+func (a *App) searchURL(jql string) string {
+	return a.cfg.Jira.Host + "/issues/?jql=" + url.QueryEscape(jql)
+}
+
+// onIssuePane reports whether the Issues, Issue info, or Issue details pane
+// has focus, the panes whose actions target the current issue.
+func (a *App) onIssuePane() bool {
+	return a.side == sideRight || a.focusIs(focusIssues) || a.focusIs(focusInfo)
+}
+
+// copyProject copies the active project's key, formatted by format.
+func (a *App) copyProject(format func(key string) string) tea.Cmd {
+	if a.projectKey == "" {
+		a.helpBar.SetStatusMsg("No project selected")
+		return nil
+	}
+	return a.copyIssueText(format(a.projectKey))
+}
+
+// copyTabQuery copies the active issue tab's JQL, formatted by format, while
+// the Issue tabs pane has focus.
+func (a *App) copyTabQuery(format func(jql string) string) tea.Cmd {
+	if !a.focusIs(focusIssueTabs) {
+		return nil
+	}
+	jql := a.activeTabJQL()
+	if jql == "" {
+		a.helpBar.SetStatusMsg("This tab has no JQL query")
+		return nil
+	}
+	return a.copyIssueText(format(jql))
+}
+
+// issueContent renders an issue as a Markdown heading with its key and
+// summary, followed by its description when it has one.
+func (a *App) issueContent(issue jira.Issue) (string, error) {
+	heading := "# " + a.summaryLine(issue)
+	md := issue.Description
+	if issue.DescriptionADF != nil {
+		var err error
+		if md, _, err = a.converter.ToMarkdown(issue.DescriptionADF); err != nil {
+			return "", err
+		}
+	}
+	if md = strings.TrimSpace(md); md == "" {
+		return heading, nil
+	}
+	return heading + "\n\n" + md, nil
+}
+
+// copyIssueContent copies each marked issue's heading and description as
+// Markdown, separated by a blank line and clearing the marks, or else the
+// current issue's.
+func (a *App) copyIssueContent() tea.Cmd {
+	if !a.onIssuePane() {
+		return nil
+	}
+	marked := a.markedIssues()
+	issues := marked
+	if issues == nil {
+		cur := a.currentIssue()
+		if cur == nil {
+			return nil
+		}
+		issues = []jira.Issue{*cur}
+	}
+	blocks := make([]string, len(issues))
+	for i, issue := range issues {
+		block, err := a.issueContent(issue)
+		if err != nil {
+			a.statusPanel.SetError("convert description: " + err.Error())
+			return nil
+		}
+		blocks[i] = block
+	}
+	if marked != nil {
+		a.issuesList.ClearMarks()
+	}
+	a.helpBar.SetStatusMsg("Copied " + countOf(len(blocks), "issue"))
+	return copyToClipboard(strings.Join(blocks, "\n\n"))
 }
 
 // copyIssueRows copies the marked issue rows, or else the selected row, as
@@ -1106,8 +1216,8 @@ func (a *App) handleActionSearch(body bool) (tea.Model, tea.Cmd) {
 }
 
 // resolveKeySequence holds the first key of a multi-key binding such as "gg"
-// and returns the completed sequence as one key. A key that does not complete
-// the sequence drops the held key and is handled on its own.
+// and returns the completed sequence as one key. A key that completes no bound
+// sequence cancels it and is otherwise ignored.
 func (a *App) resolveKeySequence(m tea.Msg) (tea.Msg, bool) {
 	msg, ok := m.(tea.KeyPressMsg)
 	if !ok || a.showHelp && a.helpSearching {
@@ -1116,11 +1226,13 @@ func (a *App) resolveKeySequence(m tea.Msg) (tea.Msg, bool) {
 	key := keyname.Of(msg)
 	if pending := a.pendingKey; pending != "" {
 		a.pendingKey = ""
-		if seq := pending + key; a.keymap.Match(seq) != "" {
+		seq := pending + key
+		if a.keymap.Match(seq) != "" || slices.ContainsFunc(a.sequenceHints(pending), func(h Binding) bool { return h.Key == key }) {
 			return tea.KeyPressMsg{Code: tea.KeyExtended, Text: seq}, false
 		}
+		return msg, true
 	}
-	if keyname.IsText(msg) && !a.isCustomCommandKey(key) && a.keymap.IsSequencePrefix(key) {
+	if keyname.IsText(msg) && !a.isCustomCommandKey(key) && a.keymap.IsSequencePrefix(key) && len(a.sequenceHints(key)) > 0 {
 		a.pendingKey = key
 		return msg, true
 	}

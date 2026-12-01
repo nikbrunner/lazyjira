@@ -56,14 +56,15 @@ The Project selector opens a searchable picker with `enter` or a click. The Issu
 | `c` | View comments |
 | `o` | Open in browser. With marks, open each marked issue in its own browser tab and clear the marks; above 10 marked issues, ask first |
 | `u` | Pick URL from description |
-| `y` | Copy the issue key and summary, with `sanitize.remove` applied to the summary. With marks, copy one line per marked issue and clear the marks |
-| `ctrl+y` | Copy the issue as a Markdown link, `[KEY Summary](URL)`, with `sanitize.remove` applied to the summary. With marks, copy one link per marked issue and clear the marks |
-| `Y` | Copy the issue URL. With marks, copy one URL per marked issue and clear the marks |
-| `alt+y` | Copy the issue row as plain text with its columns padded to width, with `sanitize.remove` applied to each cell. With marks, copy the marked issue rows, one per line, and clear the marks. On macOS, `alt+y` needs the terminal to send Option as Alt |
-| `b` | Copy branch name (issues, info, or detail panel) |
-| `B` | Create branch from issue using the same name as `b` |
-| `w` | Copy repository-prefixed worktree name (issues, info, or detail panel) |
-| `W` | Create a worktree (issues, info, or detail panel). The New worktree modal starts with the `w` string as the name, which sets both the directory under `worktree.defaultPath` and the branch |
+| `y` | Start a copy sequence. A popup lists the keys that complete it in the focused pane; a key that does not complete it cancels the sequence and does nothing else |
+| `yt` | Copy the issue key and summary, with `sanitize.remove` applied to the summary. With marks, copy one line per marked issue and clear the marks |
+| `yk` | Copy the issue key. With marks, copy one key per line and clear the marks. In the Project selector, copy the active project's key |
+| `yi` | Copy the issue as Markdown: a `# KEY Summary` heading, with `sanitize.remove` applied to the summary, then the description. An issue without a description copies only the heading. With marks, copy one such block per marked issue, separated by a blank line, and clear the marks |
+| `ym` | Copy the issue as a Markdown link, `[KEY Summary](URL)`, with `sanitize.remove` applied to the summary. With marks, copy one link per marked issue and clear the marks |
+| `yu` | Copy the issue URL. With marks, copy one URL per marked issue and clear the marks. In the Issue tabs pane, copy the Jira search URL (`<host>/issues/?jql=…`) for the active tab's query; in the Project selector, copy the project URL (`<host>/browse/KEY`) |
+| `yq` | Copy the active tab's JQL query with its templates resolved (Issue tabs pane). A tab without a query shows a message and copies nothing |
+| `yr` | Copy the issue row as plain text with its columns padded to width, with `sanitize.remove` applied to each cell. With marks, copy the marked issue rows, one per line, and clear the marks |
+| `yb` | Copy branch name (issues, info, or detail panel) |
 | `s` | JQL search |
 | `x` | Close JQL tab |
 | `esc` | Clear marks, then the local filter, then the picker filter |

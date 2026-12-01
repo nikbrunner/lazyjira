@@ -30,7 +30,10 @@ const (
 	ActFocusIssueTabs   Action = "focusIssueTabs"
 	ActToggleMaximize   Action = "toggleMaximize"
 	ActCopyURL          Action = "copyURL"
-	ActCopySummary      Action = "copySummary"
+	ActCopyTitle        Action = "copyTitle"
+	ActCopyKey          Action = "copyKey"
+	ActCopyQuery        Action = "copyQuery"
+	ActCopyContent      Action = "copyContent"
 	ActCopyMarkdownLink Action = "copyMarkdownLink"
 	ActCopyRows         Action = "copyRows"
 	ActBrowser          Action = "browser"
@@ -94,10 +97,13 @@ func DefaultKeymap() Keymap {
 		ActFocusInfo:        {"3"},
 		ActFocusDetail:      {"4"},
 		ActToggleMaximize:   {"+"},
-		ActCopyURL:          {"Y"},
-		ActCopySummary:      {"y"},
-		ActCopyMarkdownLink: {"ctrl+y"},
-		ActCopyRows:         {"alt+y"},
+		ActCopyURL:          {"yu"},
+		ActCopyTitle:        {"yt"},
+		ActCopyKey:          {"yk"},
+		ActCopyQuery:        {"yq"},
+		ActCopyContent:      {"yi"},
+		ActCopyMarkdownLink: {"ym"},
+		ActCopyRows:         {"yr"},
 		ActBrowser:          {"o"},
 		ActURLPicker:        {"u"},
 		ActTransition:       {"t"},
@@ -114,7 +120,7 @@ func DefaultKeymap() Keymap {
 		ActJQLSearch:        {"s"},
 		ActIssueLookup:      {"#"},
 		ActCloseJQLTab:      {"x"},
-		ActCopyBranchName:   {"b"},
+		ActCopyBranchName:   {"yb"},
 		ActDuplicateIssue:   {"ctrl+n"},
 		ActCreateSubtask:    {"S"},
 		ActShowParent:       {"backspace"},
@@ -177,7 +183,10 @@ func KeymapFromConfig(kcfg config.KeybindingConfig) Keymap {
 	set(ActBrowser, kcfg.Issues.Browser)
 	set(ActURLPicker, kcfg.Issues.URLPicker)
 	set(ActCopyURL, kcfg.Issues.CopyURL)
-	set(ActCopySummary, kcfg.Issues.CopySummary)
+	set(ActCopyTitle, kcfg.Issues.CopyTitle)
+	set(ActCopyKey, kcfg.Issues.CopyKey)
+	set(ActCopyQuery, kcfg.Issues.CopyQuery)
+	set(ActCopyContent, kcfg.Issues.CopyContent)
 	set(ActCopyMarkdownLink, kcfg.Issues.CopyMarkdownLink)
 	set(ActCopyRows, kcfg.Issues.CopyRows)
 	set(ActCloseJQLTab, kcfg.Issues.CloseJQLTab)

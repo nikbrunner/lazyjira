@@ -124,7 +124,7 @@ downloaded in a browser; run `xattr -d com.apple.quarantine lazyjira` once to al
 - Pick the fields in the Issue info pane, Jira custom fields included.
 - Colors follow your terminal's color scheme, including light/dark switches while lazyjira runs. `themeColors` overrides single colors.
 - The terminal title shows the active project, and terminals that support it show a progress indicator while a dialog loads.
-- `y` copies key and summary, `ctrl+y` a Markdown link, `Y` the URL, `alt+y` the padded issue row. With marks, each copies one line per marked issue, `o` opens each in the browser, and `t` transitions them together.
+- `y` starts a copy sequence and a popup lists the next keys: `yt` key and summary, `yk` the key, `yi` title and description as Markdown, `ym` a Markdown link, `yu` the URL, `yr` the raw row as shown. In the Issue tabs pane, `yq` copies the tab's JQL and `yu` its Jira search URL; in the Project selector, `yk` and `yu` copy the project key and URL. With marks, each issue copy gives one entry per marked issue, `o` opens each in the browser, and `t` transitions them together.
 - Five fixed panes: `0` to `4` jump to one, `H` `J` `K` `L` move between them, `+` maximizes.
 - Most keys can be remapped. `?` lists them all, and `/` filters that list.
 

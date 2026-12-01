@@ -74,7 +74,9 @@ func (a *App) localBindings() []Binding {
 	switch {
 	case a.side == sideLeft && a.leftFocus == focusIssueTabs:
 		return slices.Concat([]Binding{{"enter", "focus Issues"}, {"j/k", "switch issue collection"},
-			a.bind(ActJQLSearch, "JQL search from tab query")}, a.navBindings())
+			a.bind(ActJQLSearch, "JQL search from tab query"),
+			a.bind(ActCopyQuery, "copy tab JQL query"),
+			a.bind(ActCopyURL, "copy Jira search URL for the tab query")}, a.navBindings())
 
 	case a.side == sideLeft && a.leftFocus == focusIssues:
 		return slices.Concat([]Binding{
@@ -87,10 +89,12 @@ func (a *App) localBindings() []Binding {
 			a.bind(ActShowParent, "show parent"),
 			a.bind(ActFilterPicker, "filter by status, type, priority"),
 			a.bind(ActBodySearch, "filter including descriptions"),
-			a.bind(ActCopySummary, "copy key and summary, one per marked issue"),
+			a.bind(ActCopyTitle, "copy key and summary, one per marked issue"),
+			a.bind(ActCopyKey, "copy issue key, one per marked issue"),
+			a.bind(ActCopyContent, "copy title and description as Markdown, one per marked issue"),
 			a.bind(ActCopyMarkdownLink, "copy Markdown link, one per marked issue"),
 			a.bind(ActCopyURL, "copy URL, one per marked issue"),
-			a.bind(ActCopyRows, "copy padded issue row, one per marked issue"),
+			a.bind(ActCopyRows, "copy raw row as shown, one per marked issue"),
 			a.bind(ActTransition, "transition issue status, or marked issues"),
 			a.bind(ActEdit, "edit issue"),
 			a.bind(ActComments, "go to comments"),
@@ -120,6 +124,11 @@ func (a *App) localBindings() []Binding {
 			a.bind(ActAssignee, "change assignee"),
 			a.bind(ActBrowser, "open issue in browser"),
 			a.bind(ActURLPicker, "open URL picker"),
+			a.bind(ActCopyTitle, "copy key and summary"),
+			a.bind(ActCopyKey, "copy issue key"),
+			a.bind(ActCopyContent, "copy title and description as Markdown"),
+			a.bind(ActCopyMarkdownLink, "copy Markdown link"),
+			a.bind(ActCopyURL, "copy URL"),
 			a.bind(ActCopyBranchName, "copy branch name"),
 			a.bind(ActCreateSubtask, "create subtask (Sub tab)"),
 			a.bind(ActFocusRight, "next panel"),
@@ -127,8 +136,11 @@ func (a *App) localBindings() []Binding {
 		}, a.customCommandBindings(config.CtxInfo), a.navBindings(), a.detailScrollBindings())
 
 	case a.side == sideLeft && a.leftFocus == focusProjects:
-		return slices.Concat([]Binding{a.bind(ActOpen, "choose project")},
-			a.customCommandBindings(config.CtxProjects), a.navBindings())
+		return slices.Concat([]Binding{
+			a.bind(ActOpen, "choose project"),
+			a.bind(ActCopyKey, "copy project key"),
+			a.bind(ActCopyURL, "copy project URL"),
+		}, a.customCommandBindings(config.CtxProjects), a.navBindings())
 
 	case a.side == sideRight:
 		bindings := []Binding{
@@ -139,6 +151,11 @@ func (a *App) localBindings() []Binding {
 			a.bind(ActAssignee, "change assignee"),
 			a.bind(ActBrowser, "open in browser"),
 			a.bind(ActURLPicker, "open URL picker"),
+			a.bind(ActCopyTitle, "copy key and summary"),
+			a.bind(ActCopyKey, "copy issue key"),
+			a.bind(ActCopyContent, "copy title and description as Markdown"),
+			a.bind(ActCopyMarkdownLink, "copy Markdown link"),
+			a.bind(ActCopyURL, "copy URL"),
 			a.bind(ActCopyBranchName, "copy branch name"),
 		}
 		if a.detailView.ActiveTab() == views.TabComments {

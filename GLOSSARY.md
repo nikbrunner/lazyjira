@@ -32,6 +32,8 @@
 | **Issue link** | A typed relation between two issues, read from each end with the link type's phrase, such as `blocks` from one issue and `is blocked by` from the other. The Issue info pane's Lnk tab lists, adds, and removes them. | Relation, dependency |
 | **Issue details pane** | The interactive pane for an issue's description, comments, and history. | Issue info pane |
 | **Command log** | The display-only panel along the bottom of the workspace listing the Jira requests the app made. `@` toggles it; `gui.showCommandLog` sets whether it starts visible. | Request log, log panel |
+| **Key sequence** | A binding of several keys pressed one after another, such as `gg` or the `y` copy keys. The first key waits for the next, but only in a pane where the first key has completions; any key that does not complete the sequence, `esc` included, cancels it and does nothing else. | Chord, prefix without qualification |
+| **Sequence hint** | The popup at the bottom right listing the keys that complete a pending key sequence in the focused pane, each with its action. | Which-key, hint bar |
 | **Issue Edit View** | The full-screen view for writing an issue's type, summary, description, fields, and images. `n` opens it to create an issue, `e` to edit one, `#` to edit one by key. | Create form, create issue form, edit form |
 
 ## Issue-list layout

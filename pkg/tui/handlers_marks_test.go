@@ -50,7 +50,7 @@ func TestYank_MarkedRowsThenSummary(t *testing.T) {
 	app.handleKeyMsg(keyRunes("v"))
 	app.issuesList.Cursor = 2
 	app.handleKeyMsg(keytest.Press(" "))
-	app.handleKeyMsg(keyRunes("y"))
+	pressSequence(app, "yt")
 
 	if want := "A-1 One\nA-2 Two\nA-3 Three"; copied != want {
 		t.Fatalf("yanked %q, want %q", copied, want)
@@ -59,7 +59,7 @@ func TestYank_MarkedRowsThenSummary(t *testing.T) {
 		t.Fatal("marks remain after yank")
 	}
 
-	app.handleKeyMsg(keyRunes("y"))
+	pressSequence(app, "yt")
 
 	if want := "A-3 Three"; copied != want {
 		t.Fatalf("copied %q without marks, want %q", copied, want)
@@ -67,7 +67,7 @@ func TestYank_MarkedRowsThenSummary(t *testing.T) {
 }
 
 //nolint:paralleltest // Replaces the process-wide clipboard command runner.
-func TestYank_MarksHiddenByFilterCopySummary(t *testing.T) {
+func TestYank_MarksHiddenByFilterCopyTitle(t *testing.T) {
 	original := runExternalCommand
 	t.Cleanup(func() { runExternalCommand = original })
 	var copied string
@@ -77,7 +77,7 @@ func TestYank_MarksHiddenByFilterCopySummary(t *testing.T) {
 	app.handleKeyMsg(keytest.Press(" "))
 	app.issuesList.SetFilter("Three")
 
-	app.handleKeyMsg(keyRunes("y"))
+	pressSequence(app, "yt")
 
 	if want := "A-3 Three"; copied != want {
 		t.Fatalf("copied %q, want %q", copied, want)
@@ -102,14 +102,14 @@ func TestYank_MarkingModeBypassesCustomCommand(t *testing.T) {
 
 	app := marksApp(t)
 	app.ctx = t.Context()
-	app.customCmds = []config.ResolvedCustomCommand{resolvedCommand(t, "y", "copy", "true", config.CtxIssues)}
+	app.customCmds = []config.ResolvedCustomCommand{resolvedCommand(t, "yt", "copy", "true", config.CtxIssues)}
 
-	if _, cmd := app.handleKeyMsg(keyRunes("y")); cmd == nil {
-		t.Fatal("y without marks should run the custom command")
+	if _, cmd := app.handleKeyMsg(sequenceKey("yt")); cmd == nil {
+		t.Fatal("yt without marks should run the custom command")
 	}
 
 	app.handleKeyMsg(keytest.Press(" "))
-	app.handleKeyMsg(keyRunes("y"))
+	pressSequence(app, "yt")
 
 	if want := "A-1 One"; copied != want {
 		t.Fatalf("yanked %q, want %q", copied, want)
@@ -144,8 +144,6 @@ func (c *externalCalls) lastCopied(t *testing.T) string {
 	return c.copied[len(c.copied)-1]
 }
 
-var altY = keytest.Press("alt+y")
-
 func copyApp(t *testing.T) *App {
 	t.Helper()
 	app := marksApp(t)
@@ -170,15 +168,15 @@ func markFirstTwo(app *App) {
 func TestCopy_MarkedIssuesOneLinePerIssue(t *testing.T) {
 	tests := []struct {
 		name   string
-		key    tea.KeyPressMsg
+		keys   string
 		want   string
 		status string
 	}{
-		{"y copies key and summary only", keyRunes("y"), "A-205 web Release notes\nA-206 Changelog", "Copied 2 issues"},
-		{"ctrl+y copies Markdown links", keytest.Press("ctrl+y"),
+		{"yt copies key and summary only", "yt", "A-205 web Release notes\nA-206 Changelog", "Copied 2 issues"},
+		{"ym copies Markdown links", "ym",
 			"[A-205 web Release notes](https://jira.example/browse/A-205)\n[A-206 Changelog](https://jira.example/browse/A-206)",
 			"Copied 2 Markdown links"},
-		{"Y copies URLs", keyRunes("Y"), "https://jira.example/browse/A-205\nhttps://jira.example/browse/A-206", "Copied 2 URLs"},
+		{"yu copies URLs", "yu", "https://jira.example/browse/A-205\nhttps://jira.example/browse/A-206", "Copied 2 URLs"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -186,7 +184,7 @@ func TestCopy_MarkedIssuesOneLinePerIssue(t *testing.T) {
 			app := copyApp(t)
 			markFirstTwo(app)
 
-			app.handleKeyMsg(tt.key)
+			pressSequence(app, tt.keys)
 
 			testkit.AssertEqual(t, "copied", calls.lastCopied(t), tt.want)
 			if !strings.Contains(app.helpBar.View(), tt.status) {
@@ -202,21 +200,21 @@ func TestCopy_MarkedIssuesOneLinePerIssue(t *testing.T) {
 //nolint:paralleltest // Replaces the process-wide clipboard command runner.
 func TestCopy_OneMarkReportsSingular(t *testing.T) {
 	tests := []struct {
-		key    tea.KeyPressMsg
+		keys   string
 		status string
 	}{
-		{keyRunes("y"), "Copied 1 issue"},
-		{keytest.Press("ctrl+y"), "Copied 1 Markdown link"},
-		{keyRunes("Y"), "Copied 1 URL"},
-		{altY, "Copied 1 issue row"},
+		{"yt", "Copied 1 issue"},
+		{"ym", "Copied 1 Markdown link"},
+		{"yu", "Copied 1 URL"},
+		{"yr", "Copied 1 issue row"},
 	}
 	for _, tt := range tests {
-		t.Run(tt.key.String(), func(t *testing.T) {
+		t.Run(tt.keys, func(t *testing.T) {
 			stubExternal(t)
 			app := copyApp(t)
 			app.handleKeyMsg(keytest.Press(" "))
 
-			app.handleKeyMsg(tt.key)
+			pressSequence(app, tt.keys)
 
 			view := app.helpBar.View()
 			if !strings.Contains(view, tt.status) || strings.Contains(view, tt.status+"s") {
@@ -229,21 +227,20 @@ func TestCopy_OneMarkReportsSingular(t *testing.T) {
 //nolint:paralleltest // Replaces the process-wide clipboard command runner.
 func TestCopy_WithoutMarksUsesCursorIssue(t *testing.T) {
 	tests := []struct {
-		name string
-		key  tea.KeyPressMsg
+		keys string
 		want string
 	}{
-		{"y", keyRunes("y"), "A-206 Changelog"},
-		{"ctrl+y", keytest.Press("ctrl+y"), "[A-206 Changelog](https://jira.example/browse/A-206)"},
-		{"Y", keyRunes("Y"), "https://jira.example/browse/A-206"},
+		{"yt", "A-206 Changelog"},
+		{"ym", "[A-206 Changelog](https://jira.example/browse/A-206)"},
+		{"yu", "https://jira.example/browse/A-206"},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+		t.Run(tt.keys, func(t *testing.T) {
 			calls := stubExternal(t)
 			app := copyApp(t)
 			app.issuesList.Cursor = 1
 
-			app.handleKeyMsg(tt.key)
+			pressSequence(app, tt.keys)
 
 			testkit.AssertEqual(t, "copied", calls.lastCopied(t), tt.want)
 			if !strings.Contains(app.helpBar.View(), "Copied: "+tt.want) {
@@ -266,7 +263,7 @@ func TestCopyRows_MarkedRowsArePadded(t *testing.T) {
 	app.handleKeyMsg(keyRunes("v"))
 	app.issuesList.Cursor = 1
 
-	app.handleKeyMsg(altY)
+	pressSequence(app, "yr")
 
 	want := "A-1   Ann          One\nA-10  Bob Builder  Longer summary"
 	testkit.AssertEqual(t, "copied rows", calls.lastCopied(t), want)
@@ -288,15 +285,9 @@ func TestCopyRows_WithoutMarksCopiesCursorRow(t *testing.T) {
 		{Key: "A-10", Summary: "Longer summary", Assignee: &jira.User{DisplayName: "Bob Builder"}},
 	})
 
-	app.handleKeyMsg(altY)
+	pressSequence(app, "yr")
 
 	testkit.AssertEqual(t, "copied row", calls.lastCopied(t), "A-1  Ann          One")
-}
-
-func TestKeymap_AltYMatchesCopyRows(t *testing.T) {
-	t.Parallel()
-	testkit.AssertEqual(t, "alt+y key string", altY.String(), "alt+y")
-	testkit.AssertEqual(t, "alt+y action", DefaultKeymap().Match(altY.String()), ActCopyRows)
 }
 
 func browserApp(t *testing.T, n int) *App {
@@ -395,11 +386,11 @@ func TestBrowser_ManyMarkedIssuesAskFirst(t *testing.T) {
 func TestMarkingKeys_IncludeCopyAndBrowserActions(t *testing.T) {
 	t.Parallel()
 	app := marksApp(t)
-	for _, key := range []string{"ctrl+y", "Y", "o", "alt+y"} {
+	for _, key := range []string{"yt", "ym", "yu", "yr", "o"} {
 		testkit.AssertEqual(t, key+" without marks", app.isMarkingKey(key), false)
 	}
 	app.handleKeyMsg(keytest.Press(" "))
-	for _, key := range []string{"y", "ctrl+y", "Y", "o", "alt+y"} {
+	for _, key := range []string{"yt", "ym", "yu", "yr", "o"} {
 		testkit.AssertEqual(t, key+" with marks", app.isMarkingKey(key), true)
 	}
 }
