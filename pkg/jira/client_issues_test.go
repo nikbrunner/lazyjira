@@ -206,7 +206,7 @@ func TestClient_DoTransition_PostsTransitionID(t *testing.T) {
 
 	client, recorded := newRecordingClient(t, cloudOpts(), testkit.StubResponse{Status: http.StatusNoContent})
 
-	if err := client.DoTransition(t.Context(), "PLAT-1", "21"); err != nil {
+	if err := client.DoTransition(t.Context(), "PLAT-1", "21", ""); err != nil {
 		t.Fatalf("DoTransition: %v", err)
 	}
 
@@ -217,6 +217,71 @@ func TestClient_DoTransition_PostsTransitionID(t *testing.T) {
 	transition, _ := body["transition"].(map[string]any)
 	if transition["id"] != "21" {
 		t.Errorf("body transition.id = %v, want 21", transition["id"])
+	}
+}
+
+func TestClient_GetTransitions_ParsesResolutionOptions(t *testing.T) {
+	t.Parallel()
+
+	const transitionsJSON = `{"transitions": [
+		{"id": "31", "name": "Mark Done", "to": {"id": "5", "name": "Done", "statusCategory": {"key": "done"}},
+		 "fields": {"resolution": {"required": true, "allowedValues": [
+			{"id": "1", "name": "Fixed"},
+			{"id": "2", "value": "Won't Do"}
+		]}}},
+		{"id": "11", "name": "Start Progress", "to": {"id": "3", "name": "In Progress", "statusCategory": {"key": "indeterminate"}}}
+	]}`
+
+	client, _ := newRecordingClient(t, cloudOpts(), testkit.StubResponse{Status: http.StatusOK, Body: transitionsJSON})
+
+	transitions, err := client.GetTransitions(t.Context(), "PLAT-1")
+	if err != nil {
+		t.Fatalf("GetTransitions: %v", err)
+	}
+	if len(transitions) != 2 {
+		t.Fatalf("len(transitions) = %d, want 2", len(transitions))
+	}
+
+	done := transitions[0]
+	if !done.ResolutionRequired {
+		t.Error("done transition should require a resolution")
+	}
+	want := []Resolution{{ID: "1", Name: "Fixed"}, {ID: "2", Name: "Won't Do"}}
+	for i, r := range want {
+		testkit.AssertEqual(t, "resolution", done.Resolutions[i], r)
+	}
+	testkit.AssertEqual(t, "To.CategoryKey", done.To.CategoryKey, "done")
+
+	if len(transitions[1].Resolutions) != 0 {
+		t.Errorf("start transition resolutions = %+v, want none", transitions[1].Resolutions)
+	}
+}
+
+func TestClient_DoTransition_SendsResolutionID(t *testing.T) {
+	t.Parallel()
+
+	client, recorded := newRecordingClient(t, cloudOpts(), testkit.StubResponse{Status: http.StatusNoContent})
+
+	if err := client.DoTransition(t.Context(), "PLAT-1", "31", "10002"); err != nil {
+		t.Fatalf("DoTransition: %v", err)
+	}
+
+	fields, _ := decodeBody(t, recorded.Body)["fields"].(map[string]any)
+	resolution, _ := fields["resolution"].(map[string]any)
+	testkit.AssertEqual(t, "body fields.resolution.id", resolution["id"], "10002")
+}
+
+func TestClient_DoTransition_OmitsFieldsWithoutResolution(t *testing.T) {
+	t.Parallel()
+
+	client, recorded := newRecordingClient(t, cloudOpts(), testkit.StubResponse{Status: http.StatusNoContent})
+
+	if err := client.DoTransition(t.Context(), "PLAT-1", "11", ""); err != nil {
+		t.Fatalf("DoTransition: %v", err)
+	}
+
+	if _, ok := decodeBody(t, recorded.Body)["fields"]; ok {
+		t.Error("body carries fields although no resolution was picked")
 	}
 }
 

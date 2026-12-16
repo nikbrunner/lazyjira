@@ -11,6 +11,7 @@ import (
 	"github.com/nikbrunner/lazyjira/pkg/jira/jiratest"
 	"github.com/nikbrunner/lazyjira/pkg/tui/components"
 
+	"github.com/charmbracelet/x/ansi"
 	"github.com/nikbrunner/lazyjira/pkg/tui/keyname/keytest"
 )
 
@@ -44,6 +45,92 @@ func TestHandleTransitionsLoaded(t *testing.T) {
 		_, _ = app.handleTransitionsLoaded(transitionsLoadedMsg{issueKey: testKey})
 		if app.modal.IsVisible() {
 			t.Error("modal should stay hidden for no transitions")
+		}
+	})
+}
+
+func TestHandleTransitionsLoaded_ResolutionPicker(t *testing.T) {
+	t.Parallel()
+
+	doneTransition := jira.Transition{
+		ID:          "31",
+		Name:        "Mark Done",
+		To:          &jira.Status{Name: "Done", CategoryKey: "done"},
+		Resolutions: []jira.Resolution{{ID: "1", Name: "Fixed"}, {ID: "2", Name: "Won't Do"}},
+	}
+
+	t.Run("transition without resolutions fires at once", func(t *testing.T) {
+		t.Parallel()
+		fake := &jiratest.FakeClient{T: t}
+		fake.DoTransitionFunc = func(_ context.Context, _, _, _ string) error { return nil }
+		app := newAppWithFake(t, fake)
+		app.issuesList.SetIssues([]jira.Issue{{Key: testKey}})
+
+		_, _ = app.handleTransitionsLoaded(transitionsLoadedMsg{
+			issueKey:    testKey,
+			transitions: []jira.Transition{{ID: "11", Name: "Start", To: &jira.Status{Name: "In Progress"}}},
+		})
+
+		cmd := app.onSelect(components.ModalItem{ID: "11"})
+		if cmd == nil {
+			t.Fatal("transition without a resolution should run directly")
+		}
+		cmd()
+		testkit.AssertEqual(t, "resolution", fake.DoTransitionCalls[0].Resolution, "")
+	})
+
+	t.Run("transition with resolutions opens the picker", func(t *testing.T) {
+		t.Parallel()
+		fake := &jiratest.FakeClient{T: t}
+		fake.DoTransitionFunc = func(_ context.Context, _, _, _ string) error { return nil }
+		app := newAppWithFake(t, fake)
+		app.issuesList.SetIssues([]jira.Issue{{Key: testKey}})
+
+		_, _ = app.handleTransitionsLoaded(transitionsLoadedMsg{issueKey: testKey, transitions: []jira.Transition{doneTransition}})
+
+		if cmd := app.onSelect(components.ModalItem{ID: "31"}); cmd != nil {
+			t.Fatal("picker should open before the transition fires")
+		}
+		testkit.AssertEqual(t, "title", app.modal.Title(), "Resolution: "+testKey)
+
+		app.onSelect(components.ModalItem{ID: "2"})()
+		call := fake.DoTransitionCalls[0]
+		testkit.AssertEqual(t, "transition id", call.TransitionID, "31")
+		testkit.AssertEqual(t, "resolution", call.Resolution, "2")
+	})
+
+	t.Run("optional resolution offers the skip entry", func(t *testing.T) {
+		t.Parallel()
+		fake := &jiratest.FakeClient{T: t}
+		fake.DoTransitionFunc = func(_ context.Context, _, _, _ string) error { return nil }
+		app := newAppWithFake(t, fake)
+		app.issuesList.SetIssues([]jira.Issue{{Key: testKey}})
+
+		_, _ = app.handleTransitionsLoaded(transitionsLoadedMsg{issueKey: testKey, transitions: []jira.Transition{doneTransition}})
+		app.onSelect(components.ModalItem{ID: "31"})
+
+		view := ansi.Strip(app.modal.View())
+		for _, want := range []string{"Fixed", "Won't Do", "No resolution"} {
+			if !strings.Contains(view, want) {
+				t.Errorf("picker lacks %q:\n%s", want, view)
+			}
+		}
+
+		app.onSelect(components.ModalItem{ID: noResolutionID})()
+		testkit.AssertEqual(t, "resolution", fake.DoTransitionCalls[0].Resolution, "")
+	})
+
+	t.Run("required resolution has no skip entry", func(t *testing.T) {
+		t.Parallel()
+		app := newAppWithFake(t, &jiratest.FakeClient{T: t})
+		required := doneTransition
+		required.ResolutionRequired = true
+
+		_, _ = app.handleTransitionsLoaded(transitionsLoadedMsg{issueKey: testKey, transitions: []jira.Transition{required}})
+		app.onSelect(components.ModalItem{ID: "31"})
+
+		if view := ansi.Strip(app.modal.View()); strings.Contains(view, "No resolution") {
+			t.Errorf("required resolution must not offer a skip entry:\n%s", view)
 		}
 	})
 }

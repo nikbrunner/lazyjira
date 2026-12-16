@@ -133,9 +133,9 @@ func fetchTransitions(client jira.ClientInterface, issueKey string) tea.Cmd {
 	}
 }
 
-func doTransition(client jira.ClientInterface, key, transitionID string) tea.Cmd {
+func doTransition(client jira.ClientInterface, key, transitionID, resolution string) tea.Cmd {
 	return func() tea.Msg {
-		err := client.DoTransition(context.Background(), key, transitionID)
+		err := client.DoTransition(context.Background(), key, transitionID, resolution)
 		if err != nil {
 			return errorMsg{err: err}
 		}
@@ -146,6 +146,9 @@ func doTransition(client jira.ClientInterface, key, transitionID string) tea.Cmd
 type issueTransition struct {
 	key          string
 	transitionID string
+	// acceptsResolution reports that this issue's transition screen lists a
+	// resolution, so Jira rejects one on a transition without it.
+	acceptsResolution bool
 }
 
 func fetchBulkTransitions(client jira.ClientInterface, keys []string) tea.Cmd {
@@ -162,12 +165,16 @@ func fetchBulkTransitions(client jira.ClientInterface, keys []string) tea.Cmd {
 	}
 }
 
-func doBulkTransition(client jira.ClientInterface, targets []issueTransition) tea.Cmd {
+func doBulkTransition(client jira.ClientInterface, targets []issueTransition, resolutionID string) tea.Cmd {
 	return func() tea.Msg {
 		var errs []error
 		var failed []string
 		for _, t := range targets {
-			if err := client.DoTransition(context.Background(), t.key, t.transitionID); err != nil {
+			resolution := ""
+			if t.acceptsResolution {
+				resolution = resolutionID
+			}
+			if err := client.DoTransition(context.Background(), t.key, t.transitionID, resolution); err != nil {
 				errs = append(errs, err)
 				failed = append(failed, t.key)
 			}

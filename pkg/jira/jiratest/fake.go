@@ -34,6 +34,7 @@ type DoTransitionCall struct {
 	Ctx          context.Context
 	Key          string
 	TransitionID string
+	Resolution   string
 }
 
 type AddCommentCall struct {
@@ -164,7 +165,7 @@ type FakeClient struct {
 	SearchIssuesFunc                  func(ctx context.Context, jql string, startAt, maxResults int) (*jira.SearchResult, error)
 	GetMyIssuesFunc                   func(ctx context.Context) ([]jira.Issue, error)
 	GetTransitionsFunc                func(ctx context.Context, key string) ([]jira.Transition, error)
-	DoTransitionFunc                  func(ctx context.Context, key, transitionID string) error
+	DoTransitionFunc                  func(ctx context.Context, key, transitionID, resolution string) error
 	AddCommentFunc                    func(ctx context.Context, key string, body any) (*jira.Comment, error)
 	UpdateCommentFunc                 func(ctx context.Context, key, commentID string, body any) error
 	AssignIssueFunc                   func(ctx context.Context, key, accountID string) error
@@ -281,13 +282,13 @@ func (f *FakeClient) GetTransitions(ctx context.Context, key string) ([]jira.Tra
 	return f.GetTransitionsFunc(ctx, key)
 }
 
-func (f *FakeClient) DoTransition(ctx context.Context, key, transitionID string) error {
-	f.DoTransitionCalls = append(f.DoTransitionCalls, DoTransitionCall{Ctx: ctx, Key: key, TransitionID: transitionID})
+func (f *FakeClient) DoTransition(ctx context.Context, key, transitionID, resolution string) error {
+	f.DoTransitionCalls = append(f.DoTransitionCalls, DoTransitionCall{Ctx: ctx, Key: key, TransitionID: transitionID, Resolution: resolution})
 	if f.DoTransitionFunc == nil {
 		f.fatal("DoTransition")
 		return nil
 	}
-	return f.DoTransitionFunc(ctx, key, transitionID)
+	return f.DoTransitionFunc(ctx, key, transitionID, resolution)
 }
 
 func (f *FakeClient) AddComment(ctx context.Context, key string, body any) (*jira.Comment, error) {

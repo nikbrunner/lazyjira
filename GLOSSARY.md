@@ -8,6 +8,8 @@
 | **Issue key** | The human-readable identifier of an issue, such as `WEBSDK-205`. | Issue ID, number |
 | **Summary** | The short title stored in an issue's Jira summary field. | Description, body |
 | **Status** | An issue's named position in its Jira workflow, such as Open or In Progress. | State without qualification |
+| **Transition** | A Jira workflow move from an issue's current status to another reachable one. A transition's screen carries the fields Jira asks for, the resolution among them. | Status change |
+| **Resolution** | The reason an issue is done, such as Fixed or Won't Do. `t` offers the transition's resolutions before the move. | Close reason, status |
 | **Status indicator** | The displayed representation of a status, such as a symbol, abbreviation, or configured text label. | Status color, status emoji when the value is text |
 | **Issue type** | The Jira classification of an issue, such as Task or Story. | Type without qualification |
 | **Priority** | The Jira priority assigned to an issue. | Status, severity |

@@ -275,11 +275,11 @@ func transitionsForStatus(status string) []Transition {
 	case "In Progress":
 		return []Transition{
 			{ID: "21", Name: "Submit Review", To: &Status{ID: "4", Name: "In Review", Description: "Code is ready for peer review", CategoryKey: "indeterminate"}},
-			{ID: "31", Name: "Mark Done", To: &Status{ID: "5", Name: "Done", Description: "Issue is resolved and verified", CategoryKey: "done"}},
+			{ID: "31", Name: "Mark Done", To: &Status{ID: "5", Name: "Done", Description: "Issue is resolved and verified", CategoryKey: "done"}, Resolutions: demoResolutions()},
 		}
 	case "In Review":
 		return []Transition{
-			{ID: "41", Name: "Approve", To: &Status{ID: "5", Name: "Done", Description: "Review passed — issue is complete", CategoryKey: "done"}},
+			{ID: "41", Name: "Approve", To: &Status{ID: "5", Name: "Done", Description: "Review passed — issue is complete", CategoryKey: "done"}, Resolutions: demoResolutions()},
 			{ID: "51", Name: "Request Changes", To: &Status{ID: "3", Name: "In Progress", Description: "Changes requested by reviewer, needs rework", CategoryKey: "indeterminate"}},
 		}
 	case "Done":
@@ -290,7 +290,26 @@ func transitionsForStatus(status string) []Transition {
 	return nil
 }
 
-func (d *DemoClient) DoTransition(_ context.Context, issueKey, transitionID string) error {
+func demoResolutions() []Resolution {
+	return []Resolution{
+		{ID: "1", Name: "Fixed"},
+		{ID: "2", Name: "Done"},
+		{ID: "3", Name: "Won't Fix"},
+		{ID: "4", Name: "Duplicate"},
+		{ID: "5", Name: "Cannot Reproduce"},
+	}
+}
+
+func demoResolutionName(id string) string {
+	for _, r := range demoResolutions() {
+		if r.ID == id {
+			return r.Name
+		}
+	}
+	return ""
+}
+
+func (d *DemoClient) DoTransition(_ context.Context, issueKey, transitionID, resolutionID string) error {
 	d.logRequest("POST", "/issue/"+issueKey+"/transitions")
 	iss, ok := d.issueIndex[issueKey]
 	if !ok {
@@ -303,10 +322,14 @@ func (d *DemoClient) DoTransition(_ context.Context, issueKey, transitionID stri
 			iss.Status = t.To
 			iss.Updated = time.Now()
 			// Append live changelog entry.
+			items := []ChangeItem{{Field: "status", FromString: oldStatus, ToString: t.To.Name}}
+			if name := demoResolutionName(resolutionID); name != "" {
+				items = append(items, ChangeItem{Field: "resolution", FromString: "", ToString: name})
+			}
 			d.changelog[issueKey] = append(d.changelog[issueKey], ChangelogEntry{
 				Author:  &User{AccountID: "u0", DisplayName: "Demo User", Email: "demo@lazyjira.dev", Active: true},
 				Created: time.Now(),
-				Items:   []ChangeItem{{Field: "status", FromString: oldStatus, ToString: t.To.Name}},
+				Items:   items,
 			})
 			return nil
 		}

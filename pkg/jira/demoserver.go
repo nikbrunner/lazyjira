@@ -247,6 +247,18 @@ func (s *DemoServer) handleGetTransitions(w http.ResponseWriter, key string) {
 				"statusCategory": map[string]string{"key": t.To.CategoryKey},
 			}
 		}
+		if len(t.Resolutions) > 0 {
+			values := make([]any, len(t.Resolutions))
+			for j, r := range t.Resolutions {
+				values[j] = map[string]any{"id": r.ID, "name": r.Name}
+			}
+			tr["fields"] = map[string]any{
+				"resolution": map[string]any{
+					"required":      t.ResolutionRequired,
+					"allowedValues": values,
+				},
+			}
+		}
 		result[i] = tr
 	}
 	writeJSON(w, map[string]any{"transitions": result})
@@ -257,12 +269,17 @@ func (s *DemoServer) handleDoTransition(w http.ResponseWriter, r *http.Request, 
 		Transition struct {
 			ID string `json:"id"`
 		} `json:"transition"`
+		Fields struct {
+			Resolution struct {
+				ID string `json:"id"`
+			} `json:"resolution"`
+		} `json:"fields"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
-	if err := s.data.DoTransition(context.Background(), key, body.Transition.ID); err != nil {
+	if err := s.data.DoTransition(context.Background(), key, body.Transition.ID, body.Fields.Resolution.ID); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}

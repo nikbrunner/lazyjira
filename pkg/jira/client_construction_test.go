@@ -58,7 +58,7 @@ func TestClient_SetDryRun_SkipsWrite(t *testing.T) {
 	client.SetLogger(&logBuffer)
 	client.SetDryRun(true)
 
-	if err := client.DoTransition(t.Context(), "PLAT-1", "31"); err != nil {
+	if err := client.DoTransition(t.Context(), "PLAT-1", "31", ""); err != nil {
 		t.Fatalf("DoTransition in dry-run: %v", err)
 	}
 	testkit.AssertEqual(t, "no request dispatched for write", recorded.Method, "")

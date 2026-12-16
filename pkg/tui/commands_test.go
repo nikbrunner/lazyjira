@@ -93,9 +93,9 @@ func TestDoTransition(t *testing.T) {
 	t.Run("success returns transitionDoneMsg and records call", func(t *testing.T) {
 		t.Parallel()
 		fake := &jiratest.FakeClient{T: t}
-		fake.DoTransitionFunc = func(_ context.Context, _, _ string) error { return nil }
+		fake.DoTransitionFunc = func(_ context.Context, _, _, _ string) error { return nil }
 
-		msg := doTransition(fake, testKey, "21")()
+		msg := doTransition(fake, testKey, "21", "")()
 
 		if _, ok := msg.(transitionDoneMsg); !ok {
 			t.Fatalf("msg = %T, want transitionDoneMsg", msg)
@@ -112,9 +112,9 @@ func TestDoTransition(t *testing.T) {
 	t.Run("error returns errorMsg", func(t *testing.T) {
 		t.Parallel()
 		fake := &jiratest.FakeClient{T: t}
-		fake.DoTransitionFunc = func(_ context.Context, _, _ string) error { return errors.New("forbidden") }
+		fake.DoTransitionFunc = func(_ context.Context, _, _, _ string) error { return errors.New("forbidden") }
 
-		if _, ok := doTransition(fake, testKey, "21")().(errorMsg); !ok {
+		if _, ok := doTransition(fake, testKey, "21", "")().(errorMsg); !ok {
 			t.Error("want errorMsg on failed transition")
 		}
 	})

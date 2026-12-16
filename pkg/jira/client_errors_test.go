@@ -58,7 +58,7 @@ func TestClient_AllMethods_PropagateHTTPErrors(t *testing.T) {
 			name: "DoTransition",
 			opts: cloudOpts(),
 			invoke: func(ctx context.Context, client *Client) error {
-				return client.DoTransition(ctx, errorTestIssueKey, "31")
+				return client.DoTransition(ctx, errorTestIssueKey, "31", "")
 			},
 			wantErr: "do transition 31 on " + errorTestIssueKey,
 		},

@@ -128,6 +128,29 @@ func (a *App) handleTransitionDone() (tea.Model, tea.Cmd) {
 	)
 }
 
+// noResolutionID marks the picker entry that transitions without a
+// resolution.
+const noResolutionID = "no-resolution"
+
+// showResolutionPicker offers the resolution options a transition carries.
+// The skip entry appears only when Jira does not require a resolution.
+func (a *App) showResolutionPicker(title string, resolutions []jira.Resolution, required bool, run func(resolutionID string) tea.Cmd) {
+	var items []components.ModalItem
+	if !required {
+		items = append(items, components.ModalItem{ID: noResolutionID, Label: "No resolution"})
+	}
+	for _, r := range resolutions {
+		items = append(items, components.ModalItem{ID: r.ID, Label: r.Name})
+	}
+	a.onSelect = func(item components.ModalItem) tea.Cmd {
+		if item.ID == noResolutionID {
+			return run("")
+		}
+		return run(item.ID)
+	}
+	a.modal.Show(title, items)
+}
+
 // handleTransitionsLoaded shows the transition picker modal
 func (a *App) handleTransitionsLoaded(msg transitionsLoadedMsg) (tea.Model, tea.Cmd) {
 	if len(msg.transitions) == 0 {
@@ -144,8 +167,21 @@ func (a *App) handleTransitionsLoaded(msg transitionsLoadedMsg) (tea.Model, tea.
 		items = append(items, components.ModalItem{ID: t.ID, Label: label, Hint: hint})
 	}
 	issueKey := msg.issueKey
+	transitions := msg.transitions
 	a.onSelect = func(item components.ModalItem) tea.Cmd {
-		return doTransition(a.client, issueKey, item.ID)
+		for _, t := range transitions {
+			if t.ID != item.ID {
+				continue
+			}
+			if len(t.Resolutions) > 0 {
+				a.showResolutionPicker("Resolution: "+issueKey, t.Resolutions, t.ResolutionRequired, func(resolutionID string) tea.Cmd {
+					return doTransition(a.client, issueKey, t.ID, resolutionID)
+				})
+				return nil
+			}
+			return doTransition(a.client, issueKey, t.ID, "")
+		}
+		return nil
 	}
 	a.modal.Show("Transition: "+issueKey, items)
 	return a, nil
@@ -158,24 +194,37 @@ func (a *App) handleBulkTransitionsLoaded(msg bulkTransitionsLoadedMsg) (tea.Mod
 		return a, nil
 	}
 	targets := make(map[string][]issueTransition)
+	// pickerOptions holds the resolutions one target offers, taken from the
+	// first issue whose transition to it lists any.
+	pickerOptions := make(map[string][]jira.Resolution)
+	pickerRequired := make(map[string]bool)
 	var items []components.ModalItem
 	for _, t := range msg.transitions[msg.keys[0]] {
 		if t.To == nil || targets[t.To.ID] != nil {
 			continue
 		}
 		var perIssue []issueTransition
+		var options []jira.Resolution
+		required := false
 		for _, key := range msg.keys {
-			id, ok := transitionTo(msg.transitions[key], t.To.ID)
+			own, ok := transitionTo(msg.transitions[key], t.To.ID)
 			if !ok {
 				perIssue = nil
 				break
 			}
-			perIssue = append(perIssue, issueTransition{key: key, transitionID: id})
+			accepts := len(own.Resolutions) > 0
+			perIssue = append(perIssue, issueTransition{key: key, transitionID: own.ID, acceptsResolution: accepts})
+			if accepts && options == nil {
+				options = own.Resolutions
+			}
+			required = required || own.ResolutionRequired
 		}
 		if perIssue == nil {
 			continue
 		}
 		targets[t.To.ID] = perIssue
+		pickerOptions[t.To.ID] = options
+		pickerRequired[t.To.ID] = required
 		items = append(items, components.ModalItem{ID: t.To.ID, Label: "→ " + t.To.Name, Hint: t.To.Description})
 	}
 	if len(items) == 0 {
@@ -183,19 +232,26 @@ func (a *App) handleBulkTransitionsLoaded(msg bulkTransitionsLoadedMsg) (tea.Mod
 		return a, nil
 	}
 	a.onSelect = func(item components.ModalItem) tea.Cmd {
-		return doBulkTransition(a.client, targets[item.ID])
+		target := targets[item.ID]
+		if options := pickerOptions[item.ID]; len(options) > 0 {
+			a.showResolutionPicker("Resolution", options, pickerRequired[item.ID], func(resolutionID string) tea.Cmd {
+				return doBulkTransition(a.client, target, resolutionID)
+			})
+			return nil
+		}
+		return doBulkTransition(a.client, target, "")
 	}
 	a.modal.Show("Transition "+countIssues(len(msg.keys)), items)
 	return a, nil
 }
 
-func transitionTo(transitions []jira.Transition, statusID string) (string, bool) {
+func transitionTo(transitions []jira.Transition, statusID string) (jira.Transition, bool) {
 	for _, t := range transitions {
 		if t.To != nil && t.To.ID == statusID {
-			return t.ID, true
+			return t, true
 		}
 	}
-	return "", false
+	return jira.Transition{}, false
 }
 
 // handleBulkTransitionDone leaves only the issues whose transition failed

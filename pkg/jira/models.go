@@ -144,6 +144,17 @@ type Transition struct {
 	ID   string  `json:"id"`
 	Name string  `json:"name"`
 	To   *Status `json:"to"`
+
+	// Resolutions holds the resolution options the transition's screen
+	// offers; ResolutionRequired reports whether Jira demands one.
+	Resolutions        []Resolution
+	ResolutionRequired bool
+}
+
+// Resolution is one issue-resolution value, such as "Fixed" or "Done".
+type Resolution struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 type IssueLink struct {

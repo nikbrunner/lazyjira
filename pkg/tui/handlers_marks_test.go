@@ -436,7 +436,7 @@ func bulkTransitionApp(t *testing.T, fake *jiratest.FakeClient) *App {
 func TestTransition_MarkedIssuesOfferCommonTargets(t *testing.T) {
 	t.Parallel()
 	fake := &jiratest.FakeClient{T: t}
-	fake.DoTransitionFunc = func(context.Context, string, string) error { return nil }
+	fake.DoTransitionFunc = func(context.Context, string, string, string) error { return nil }
 	app := bulkTransitionApp(t, fake)
 
 	testkit.AssertEqual(t, "modal title", app.modal.Title(), "Transition 2 issues")
@@ -455,10 +455,51 @@ func TestTransition_MarkedIssuesOfferCommonTargets(t *testing.T) {
 	}
 }
 
+func TestTransition_MarkedIssuesPickResolution(t *testing.T) {
+	t.Parallel()
+	fake := &jiratest.FakeClient{T: t}
+	fake.DoTransitionFunc = func(context.Context, string, string, string) error { return nil }
+	app := marksApp(t)
+	app.client = fake
+	fake.GetTransitionsFunc = func(_ context.Context, key string) ([]jira.Transition, error) {
+		done := &jira.Status{ID: "3", Name: "Done", CategoryKey: "done"}
+		resolutions := []jira.Resolution{{ID: "1", Name: "Fixed"}, {ID: "2", Name: "Won't Do"}}
+		if key == "A-1" {
+			return []jira.Transition{{
+				ID: "31", Name: "Finish", To: done,
+				Resolutions: resolutions, ResolutionRequired: true,
+			}}, nil
+		}
+		return []jira.Transition{{ID: "41", Name: "Close", To: done}}, nil
+	}
+	app.handleKeyMsg(keyRunes("v"))
+	app.issuesList.Cursor = 1
+	app.handleKeyMsg(keyRunes("v"))
+	_, cmd := app.handleKeyMsg(keyRunes("t"))
+	app.Update(cmd())
+
+	if cmd := app.onSelect(components.ModalItem{ID: "3"}); cmd != nil {
+		t.Fatal("resolution picker should open before the bulk transition fires")
+	}
+	testkit.AssertEqual(t, "title", app.modal.Title(), "Resolution")
+
+	app.Update(app.onSelect(components.ModalItem{ID: "1"})())
+
+	testkit.AssertEqual(t, "transition calls", len(fake.DoTransitionCalls), 2)
+	// A-2's transition has no resolution field, and Jira rejects one there.
+	want := map[string]string{"A-1": "1", "A-2": ""}
+	for _, call := range fake.DoTransitionCalls {
+		testkit.AssertEqual(t, "resolution for "+call.Key, call.Resolution, want[call.Key])
+	}
+	if app.issuesList.HasMarks() {
+		t.Fatal("marks remain after bulk transition")
+	}
+}
+
 func TestTransition_MarkedIssueFailureKeepsFailedMarked(t *testing.T) {
 	t.Parallel()
 	fake := &jiratest.FakeClient{T: t}
-	fake.DoTransitionFunc = func(_ context.Context, key, _ string) error {
+	fake.DoTransitionFunc = func(_ context.Context, key, _, _ string) error {
 		if key == "A-2" {
 			return errors.New("forbidden")
 		}

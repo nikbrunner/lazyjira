@@ -20,7 +20,7 @@ type ClientInterface interface {
 	SearchIssues(ctx context.Context, jql string, startAt, maxResults int) (*SearchResult, error)
 	GetMyIssues(ctx context.Context) ([]Issue, error)
 	GetTransitions(ctx context.Context, issueKey string) ([]Transition, error)
-	DoTransition(ctx context.Context, issueKey, transitionID string) error
+	DoTransition(ctx context.Context, issueKey, transitionID, resolution string) error
 	AddComment(ctx context.Context, issueKey string, body any) (*Comment, error)
 	UpdateComment(ctx context.Context, issueKey, commentID string, body any) error
 	AssignIssue(ctx context.Context, issueKey, accountID string) error
@@ -415,18 +415,73 @@ func (c *Client) GetMyIssues(ctx context.Context) ([]Issue, error) {
 
 func (c *Client) GetTransitions(ctx context.Context, issueKey string) ([]Transition, error) {
 	var raw struct {
-		Transitions []Transition `json:"transitions"`
+		Transitions []transitionResponse `json:"transitions"`
 	}
-	err := c.do(ctx, http.MethodGet, "/issue/"+issueKey+"/transitions", nil, &raw)
+	err := c.do(ctx, http.MethodGet, "/issue/"+issueKey+"/transitions?expand=transitions.fields", nil, &raw)
 	if err != nil {
 		return nil, fmt.Errorf("get transitions for %s: %w", issueKey, err)
 	}
-	return raw.Transitions, nil
+	transitions := make([]Transition, 0, len(raw.Transitions))
+	for _, tr := range raw.Transitions {
+		t := Transition{ID: tr.ID, Name: tr.Name}
+		if tr.To != nil {
+			t.To = &Status{ID: tr.To.ID, Name: tr.To.Name, Description: tr.To.Description, CategoryKey: tr.To.StatusCategory.Key}
+		}
+		if field, ok := tr.Fields["resolution"]; ok {
+			t.ResolutionRequired = field.Required
+			t.Resolutions = field.resolutions()
+		}
+		transitions = append(transitions, t)
+	}
+	return transitions, nil
 }
 
-func (c *Client) DoTransition(ctx context.Context, issueKey, transitionID string) error {
+type transitionResponse struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	To   *struct {
+		ID             string `json:"id"`
+		Name           string `json:"name"`
+		Description    string `json:"description"`
+		StatusCategory struct {
+			Key string `json:"key"`
+		} `json:"statusCategory"`
+	} `json:"to"`
+	Fields map[string]transitionFieldResponse `json:"fields"`
+}
+
+type transitionFieldResponse struct {
+	Required      bool `json:"required"`
+	AllowedValues []struct {
+		ID    string `json:"id"`
+		Name  string `json:"name"`
+		Value string `json:"value"`
+	} `json:"allowedValues"`
+}
+
+func (f transitionFieldResponse) resolutions() []Resolution {
+	var out []Resolution
+	for _, v := range f.AllowedValues {
+		name := v.Name
+		if name == "" {
+			name = v.Value
+		}
+		if name == "" {
+			continue
+		}
+		out = append(out, Resolution{ID: v.ID, Name: name})
+	}
+	return out
+}
+
+func (c *Client) DoTransition(ctx context.Context, issueKey, transitionID, resolutionID string) error {
 	body := map[string]any{
 		"transition": map[string]string{"id": transitionID},
+	}
+	if resolutionID != "" {
+		body["fields"] = map[string]any{
+			"resolution": map[string]string{"id": resolutionID},
+		}
 	}
 	err := c.do(ctx, http.MethodPost, "/issue/"+issueKey+"/transitions", body, nil)
 	if err != nil {
