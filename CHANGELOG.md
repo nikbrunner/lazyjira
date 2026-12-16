@@ -3,6 +3,13 @@
 lazyjira continues [textfuel/lazyjira](https://github.com/textfuel/lazyjira) from its `2.19.2` release. Changes up to that
 point are in the [upstream changelog](https://github.com/textfuel/lazyjira/blob/main/CHANGELOG.md).
 
+## [0.17.0](https://github.com/nikbrunner/lazyjira/compare/v0.16.0...v0.17.0) (2026-12-16)
+
+
+### Features
+
+* **tui:** ask for a resolution when a transition carries one ([c8ea2e5](https://github.com/nikbrunner/lazyjira/commit/c8ea2e5fbbabd685cd6ba5f6824958e1833f95d4))
+
 ## [0.16.0](https://github.com/nikbrunner/lazyjira/compare/v0.15.0...v0.16.0) (2026-12-01)
 
 ### Highlights
